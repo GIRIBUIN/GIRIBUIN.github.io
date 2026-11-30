@@ -139,6 +139,13 @@ test('lifecycle, origin and validation are independent; unknown states stay unse
   assert.ok(fixtureArchive.includes('data-status="planning" data-validation="prototype"'));
   assert.ok(fixtureArchive.includes('>Planned</button>'));
   assert.ok(/data-project="convoary"[^>]*data-status="completed"/.test(archive));
+  assert.ok(/data-project="kutodo"[^>]*data-status="completed" data-validation="tested"/.test(archive));
+  for(const prefix of ['', 'ko/']) {
+    const kutodo=read(root,prefix+'projects/kutodo');
+    assert.ok(kutodo.includes('/releases/tag/v0.1.1') && !kutodo.includes('/releases/tag/Ku-todo'));
+    assert.ok(kutodo.includes('youtube-nocookie.com/embed/w-3K3oa7_xM'));
+    assert.ok(!kutodo.includes('translation-note'));
+  }
   assert.ok(!/data-project="spool"[^>]*data-validation=/.test(archive));
   assert.ok(!/data-project="kvcompact"[^>]*data-validation=/.test(archive));
   assert.ok(read(root,'ko/projects/baljucall').includes('<h1>콕착</h1>'));

@@ -49,26 +49,28 @@ try{
   assert.deepEqual(await visibleProjects(),['zzz','kutodo','convoary']);
   await page.getByRole('button',{name:'Completed',exact:true}).click();
   await page.waitForFunction(()=>document.querySelector('.project-filters button[aria-pressed="true"]').textContent==='Completed');
-  assert.deepEqual(await visibleProjects(),['zzz','smart-parking','review-analyzer','ct','kuroom','convoary']);
+  assert.deepEqual(await visibleProjects(),['zzz','smart-parking','review-analyzer','ct','kuroom','kutodo','convoary']);
   await page.getByRole('button',{name:'Planned',exact:true}).click();
   await page.waitForFunction(()=>document.querySelector('.project-filters button[aria-pressed="true"]').textContent==='Planned');
   assert.deepEqual(await visibleProjects(),['baljucall','kvcompact']);
   await page.getByRole('button',{name:'In Progress',exact:true}).focus();await page.keyboard.press('Enter');
   await page.waitForFunction(()=>document.querySelector('.project-filters button[aria-pressed="true"]').textContent==='In Progress');
-  assert.deepEqual(await visibleProjects(),['kutodo','spool']);
+  assert.deepEqual(await visibleProjects(),['spool']);
   await page.locator('#language-toggle').click();
   await page.locator('.language-nav a[lang="ko"]').click();await page.waitForURL('**/ko/projects/?filter=active');
   await page.waitForFunction(()=>document.querySelector('.project-filters button[aria-pressed="true"]').textContent==='In Progress');
-  assert.deepEqual(await visibleProjects(),['kutodo','spool']);
+  assert.deepEqual(await visibleProjects(),['spool']);
   assert.equal(await page.locator('html').getAttribute('lang'),'ko');
   pass('All/Featured/In Progress/Planned/Completed filters, keyboard activation, query persistence, refresh and EN/KO');
 
+  await page.getByRole('button',{name:'Completed',exact:true}).click();
+  await page.waitForFunction(()=>document.querySelectorAll('#project-list article:not([hidden])').length===7);
   const selectedRow=page.locator('#project-list article[data-project="kutodo"]');
   const selectedBounds=await selectedRow.boundingBox();
   await selectedRow.click({position:{x:selectedBounds.width-16,y:selectedBounds.height-16}});await page.waitForURL('**/ko/projects/kutodo/');
   assert.equal(await page.locator('h1').textContent(),'KUTODO');
-  await page.goBack();await page.waitForURL('**/ko/projects/?filter=active');
-  await page.waitForFunction(()=>document.querySelectorAll('#project-list article:not([hidden])').length===2);
+  await page.goBack();await page.waitForURL('**/ko/projects/?filter=completed');
+  await page.waitForFunction(()=>document.querySelectorAll('#project-list article:not([hidden])').length===7);
   await page.goForward();await page.waitForURL('**/ko/projects/kutodo/');
   await page.reload();assert.equal(await page.locator('[data-project-body]').count(),1);
   pass('Native document Back/Forward, deep-link entry and refresh preserve the project/locale context');
@@ -145,11 +147,12 @@ try{
   assert.equal(await page.locator('#contact a[href^="mailto:"]').getAttribute('href'),'mailto:giribuin@gmail.com');
   pass('Readable diagram expansion/ESC/focus return and valid existing PDF/contact assets');
 
-  await page.route('**/*.webp',route=>route.abort());
-  await goto('/ko/projects/kutodo/');await page.locator('.media-error').waitFor();
+  await page.route('**/images/projects/zzz/reference.png',route=>route.abort());
+  await goto('/ko/projects/zzz/');
+  await page.locator('.reference-image summary').click();await page.locator('.media-error').waitFor();
   assert.equal(await page.locator('[data-project-body]').isVisible(),true);
   assert.ok(await page.locator('.project-links a').count()>0);
-  await page.unroute('**/*.webp');
+  await page.unroute('**/images/projects/zzz/reference.png');
   pass('Failed project image keeps the document readable and the original links available');
 
   for(const prefix of ['', 'ko/']){

@@ -127,6 +127,14 @@ KVCompact는 4-bit packed blocks/BF16 residual·타일 복원·Qwen2 adapter·�
 
 공통 전략·취업·진학 평가·Strong/Moderate 등급과 일정 추정은 공개 프로젝트 설명에서 제외했습니다. 원본 작업 폴더는 읽기만 했으며 수정하지 않았습니다. 공개 URL이 확인된 기존 Spool GitHub 링크만 유지하고 내부 설계 파일 경로를 사이트 링크로 만들지 않았습니다.
 
+## KUTODO 완료 반영 (2026-11-30)
+
+- 사용자 완료 확인과 `D:/_workspace/repos/kutodo`의 README, `docs/학기별 개발 성과와 역할.md`, `docs/검증 및 측정.md`, `docs/다음 작업.md`, `docs/media/README.md`, `docs/evidence/integration/latest-main-20261128.json`을 확인했습니다.
+- GitHub API로 main `96a397a3115ba6fab9b7c19b2c6338c5c0b49059`가 로컬과 일치함을 확인하고, 공개 v0.1.1 릴리스·APK·UI 시연·최종 발표 링크를 반영했습니다. 저장소는 읽기만 했습니다.
+- status는 completed, validation은 tested를 유지합니다. DB·가져오기·통합은 본인 역할, 홈·캘린더·위젯 구현은 팀 역할과 구분했습니다. v5→v6의 100/1,000 Task 조회 측정 원본 JSON과 현재 관계 500개 단위 조회·transaction·v7 migration 코드를 대조했습니다.
+- 316 Flutter·23 Android 테스트는 통합 기준, 이후 홈 61건은 겹치는 별도 검사이며 합산하지 않습니다. S24 확인은 11월 28일 source `1995de4`·versionCode 9 기준입니다. 공개 v0.1.1(versionCode 10)의 빌드·서명·구성 확인을 전체 실기기 검증으로 확대하지 않습니다.
+- 기존 영어 문서는 과거 기록으로 보존하고 `notes.en: en/kutodo-current`로 최신 한·영 내용을 연결합니다. 사용자가 수정한 기존 썸네일은 교체하지 않았습니다.
+
 ## 폴더·자산 정리 (2026-10-21)
 
 - 두 참고 이미지를 프로젝트별 reference.png로 이동했고 파일 내용은 유지했습니다.

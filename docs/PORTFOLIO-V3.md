@@ -31,21 +31,21 @@
 
 Guided는 강의/튜토리얼을 따라 구현한 경우를 뜻합니다. 학교 프로젝트라는 이유나 AI 사용만으로 Guided로 분류하지 않습니다. Independent는 독자적인 개인 개발 과정이 명시된 Convoary, KUROOM, ct에만 지정했습니다. 나머지는 origin을 추측하지 않습니다. 목록 필터는 All / Featured / In Progress / Planned / Completed이며, 내부 status 키 active/planning은 기존 query URL 호환을 위해 유지합니다. 데이터가 없는 필터는 숨기며 Archived는 All에서 볼 수 있습니다.
 
-Status 근거: 사용자 확인에 따라 ct·KUROOM·Convoary를 Completed, KUTODO·Spool을 In Progress(active), 콕착·KVCompact를 Planned(planning)로 표시합니다. ZZZ·Smart Parking·Review Analyzer는 기존 수업 시연 완료 기록에 따른 Completed를 유지합니다. Completed는 운영·검증 완료와 독립적이며 validation은 바꾸지 않습니다. 새 계획인 콕착·KVCompact에는 validation을 추정하지 않습니다.
+Status 근거: 사용자 확인에 따라 ct·KUROOM·Convoary·KUTODO를 Completed, Spool을 In Progress(active), 콕착·KVCompact를 Planned(planning)로 표시합니다. KUTODO는 2026-11-30 프로젝트 완료 확인과 최신 main·v0.1.1 릴리스를 반영했습니다. ZZZ·Smart Parking·Review Analyzer는 기존 수업 시연 완료 기록에 따른 Completed를 유지합니다. Completed는 운영·검증 완료와 독립적이며 validation은 바꾸지 않습니다. 새 계획인 콕착·KVCompact에는 validation을 추정하지 않습니다.
 
 Spool·KVCompact는 사용자가 지정한 systems-track의 설계와 capability 문서를 바탕으로 문제·구조·선택·검증 계획·한계를 한영 본문에 정리했습니다. Spool은 설계와 Go CLI 진입점 골격을 확인했으나 핵심 저장·복구 구현이나 실측 결과는 없습니다. KVCompact는 Python/PyTorch/Triton 기반 저장 형식·커널·통합·실험 계획이며 코드·baseline 실행·GPU 실측·품질 결과는 없습니다. 계획한 기술은 본문에서 구분하고 KVCompact의 technologies 목록이나 validation을 실제 사용·검증 성과처럼 채우지 않았습니다. 두 프로젝트의 진행 분류와 featured 선택은 유지합니다. 확인 경로와 해석 범위는 CONTENT_SOURCES.md에 기록합니다.
 
 발주콜 항목은 콕착(Kokchack)으로 표시합니다. 기존 /projects/baljucall/ 및 /work/baljucall/ URL은 유지합니다. D:/_workspace/repos/Kokchack의 README, docs/project-definition.md, docs/design/05-kokchack-as-is.md를 읽어 현재 요구사항과 이전 Flutter·SQLite 프로토타입을 구분했습니다. 이전 구현·실패 테스트는 상세의 역사 기록에 보존하며, 현재 콕착 계획의 기술·검증 성과로 표시하지 않습니다. 예전 썸네일 자산은 보존하되 새 서비스 구현 화면처럼 노출하지 않습니다.
 
 
-Tested는 전체 통합이나 실사용 검증 완료를 뜻하지 않습니다. KUTODO는 파싱/동기화 정책, KUROOM은 시간 구간과 Python/TypeScript 결과 비교, Convoary는 합성 데이터/모의 API 검증 범위입니다. ct의 In use는 문서에 명시된 개인 실사용입니다. ZZZ/Smart Parking/Review Analyzer의 시연은 프로토타입 근거이며 운영 성과가 아닙니다. 콕착의 과거 발주콜 구현과 현재 계획은 분리합니다.
+Tested는 전체 통합이나 실사용 검증 완료를 뜻하지 않습니다. KUTODO는 DB·가져오기·위젯 자동 테스트와 11월 28일 빌드의 S24 로그인·선택 반영 기록을 근거로 하며, v0.1.1 APK 전체 실기기 회귀 검증과 구분합니다. KUROOM은 시간 구간과 Python/TypeScript 결과 비교, Convoary는 합성 데이터/모의 API 검증 범위입니다. ct의 In use는 문서에 명시된 개인 실사용입니다. ZZZ/Smart Parking/Review Analyzer의 시연은 프로토타입 근거이며 운영 성과가 아닙니다. 콕착의 과거 발주콜 구현과 현재 계획은 분리합니다.
 
 ## 추가 증거가 필요한 내용
 
 - 미분류 5개 프로젝트의 origin 확인. 팀 규모/학교 소속으로 추정하지 않았습니다.
 - ZZZ: 재현 가능한 테스트/측정 기록과 장기 운영 근거가 없습니다.
 - Convoary: 실제 계정 OAuth/기기 간 검증은 mock과 구분해야 합니다.
-- KUTODO: 현재 문서 기준 실제 계정 E2E 및 알림/위젯 전체 통합은 미검증입니다.
+- KUTODO: S24 로그인·검토·선택 반영은 확인됐으며, 세션·쿠키 정리, WebView 종료 오류, 런처/절전/알림 및 최신 APK 전체 실기기 회귀 검증은 후속 확인이 남았습니다. v5→v6 메모리 DB 측정을 Android 앱이나 v7 측정으로 확대하지 않습니다.
 - KUROOM: 현재 문서가 여전히 공개 배포 준비 중이라고 설명합니다. 새 배포 URL은 확인 후 별도로 등록해야 합니다.
 - Review Analyzer: Linux/headless crawler 안정화와 분석 품질 정량 평가가 필요합니다.
 - Smart Parking: 복구와 장기 하드웨어 안정성은 미검증입니다.
