@@ -13,24 +13,23 @@ section: "work"
 order: 10
 trace: {"input":"환경 센서 + 웨어러블 데이터","decision":"수집과 저장의 책임 분리","output":"규칙 기반 수면 위험도 + 점수"}
 technologies: ["Node.js","Express","MySQL","MQTT","AWS"]
-oneLine: "환경 센서·웨어러블 데이터로 수면 위험도와 점수를 보여주는 웹 서비스"
-summary: "전체 구조, DB 스키마, Express API·대시보드와 AWS 단계 통합을 담당했습니다."
-problem: "센서·웨어러블 데이터의 수집과 피드백 흐름 통합"
-decision: "계층을 분리하고 SQLite를 MySQL/RDS로 확장"
-result: "실제 센서와 AWS 대시보드를 수업에서 시연"
+oneLine: "침실 센서와 웨어러블 기록으로 수면 위험도와 점수를 보여주는 서비스"
+summary: "DB와 API를 설계하고 AWS 연동을 맡았습니다. 저장 순서와 관계없이 가장 최근 수면 점수를 표시하도록 수정했습니다."
+problem: "웨어러블이 과거 기록을 나중에 보내면 가장 큰 저장 ID가 가장 최근 수면을 가리키지 않았습니다."
+decision: "EC2에는 로그인과 화면을 유지하고 IoT Core와 Lambda로 센서 값을 받아 RDS에 저장했습니다. Express와 Lambda의 조회 기준은 수면 날짜순으로 통일했습니다."
+result: "실제 센서 값이 AWS를 거쳐 대시보드에 표시되는 과정을 시연했습니다. 과거 기록이 뒤늦게 도착해도 최근 수면 점수가 유지되도록 조회를 수정했습니다."
 visual: {"url":"/images/projects/zzz/reference.png","alt":"ZZZ 초기 On-Premise 단계 대시보드 참고 화면","caption":"기존 포트폴리오 참고 화면 / On-Premise 단계"}
 links: {"demo":null,"source":"https://github.com/GIRIBUIN/zzz","release":null,"video":"https://youtu.be/eqvWtHHWINI","caseStudy":null}
 logo: "/images/projects/zzz/icon.png"
 thumbnail: "/images/projects/zzz/thumbnail.png"
 hidden: false
-translations: {"en":{"oneLine":"A web dashboard for rule-based sleep risk and scores from sensor and wearable data.","summary":"Designed the system and database, built Express APIs and dashboards, and contributed to AWS integration.","problem":"Bring sensor and wearable data into one feedback flow.","decision":"Separate responsibilities; extend SQLite storage to MySQL/RDS.","result":"Demonstrated real sensor ingestion and the AWS dashboard in class.","visual":{"alt":"ZZZ dashboard from the early on-premise phase","caption":"Earlier on-premise reference screen"},"trace":{"input":"Room sensors + wearable data","decision":"Separate collection from storage","output":"Rule-based sleep risk + scores"}}}
+translations: {"en":{"oneLine":"A dashboard that estimates sleep risk before bed and scores sleep in the morning using sensor and wearable data.","summary":"I designed the database and APIs, integrated AWS services and fixed a query that let late uploads replace the latest sleep score.","problem":"A wearable can upload an older night last, giving it the highest record ID.","decision":"I kept sign-in and the dashboard on EC2, routed sensor readings through IoT Core and Lambda to RDS, and ordered results by sleep date in both Express and Lambda.","result":"Our AWS demo showed live sensor readings. I fixed both queries to keep the latest score visible after late uploads.","visual":{"alt":"ZZZ dashboard from the early on-premise phase","caption":"Earlier on-premise reference screen"},"trace":{"input":"Room sensors + wearable data","decision":"Separate collection from storage","output":"Rule-based sleep risk + scores"}}}
+role: {"ko":"2026년 3~6월, 4인 팀에서 시스템과 DB를 설계하고 Express API와 대시보드를 개발했습니다. 팀원의 수집·점수 계산 모듈을 AWS 환경에 연결했습니다.","en":"In a team of four (Mar–Jun 2026), I designed the system and DB, built the Express APIs and dashboard, and integrated my teammates’ collectors and scoring modules on AWS."}
 ---
 
-## 프로젝트 소개
+## 기존 로그인과 화면을 유지한 AWS 이전
 
-ZZZ는 환경 센서와 웨어러블 데이터를 연결한 4인 수업 프로젝트입니다. 취침 전에는 방의 환경과 활동 상태를, 기상 후에는 수면 점수와 그 근거를 확인할 수 있도록 만들었습니다.
-
-## 시스템 아키텍처
+로컬에서 수집·저장·계산·화면을 나눠 둔 덕분에 센서 전송 방식이 바뀌어도 웹 서버가 MQTT 메시지를 직접 처리할 필요가 없었습니다. SQLite에서 RDS MySQL로 옮기고, 기기별 측정값과 Google Health 계정의 수면 기록을 사용자 ID로 연결했습니다.
 
 ```mermaid
 flowchart TB
@@ -49,19 +48,19 @@ flowchart TB
   A -->|API 응답| W["EC2 · Express 대시보드"]
 ```
 
-위 구조는 AWS 수업 시연 단계의 주요 데이터 경로입니다. 초기 Express·SQLite 구성에서 센서 유입은 IoT Core·Lambda, 저장은 RDS, 일부 API는 API Gateway·Lambda, 웹은 EC2의 Express로 나눠 확장했습니다. 위험도와 수면 점수는 규칙으로 계산하고, Groq는 그 결과를 설명하는 데 사용했습니다.
+취침 전에는 침실 환경과 활동량으로 위험도를 추정합니다. 기상 후에는 규칙으로 수면 점수를 계산하고, 팀원이 만든 설명 모듈이 생성형 AI로 그 결과를 풀이합니다.
 
-## 담당 역할과 주요 설계 결정
+## 늦게 저장한 과거 기록이 최신 점수를 밀어낸 이유
 
-전체 실행 구조, DB 스키마, Express API·대시보드와 팀 모듈 통합을 담당했습니다. 센서·웨어러블 수집기와 prediction·Groq 모듈은 팀원이 주로 개발했고, 저는 서비스에 연결하고 필요한 부분을 수정했습니다.
+5월 2일 기록 뒤에 5월 1일 기록을 저장하면 기존 쿼리는 더 큰 ID를 가진 1일을 골랐습니다. 사용자가 보고 싶은 것은 가장 최근에 잔 날의 점수였습니다.
 
-- 수집·저장·처리·서비스의 책임을 분리했습니다.
-- SQLite를 사용자·기기 기준의 MySQL/RDS 구조로 확장했습니다.
-- Google Health 전환에 맞춰 인증부터 수집·저장·화면 연결을 수정했습니다.
-- 점수는 규칙으로 계산하고, Groq는 계산 결과를 설명하는 역할로 연결했습니다.
+AWS 브랜치의 [Express와 Lambda 조회 코드](https://github.com/GIRIBUIN/zzz/commit/23f5dbf0ddf21adf3e9155e6d194ee5e65f87eb4)에서 사용자별 점수와 사후 분석을 각각 아래 순서로 정렬했습니다. 수면 날짜가 같을 때만 생성 시각과 ID를 비교합니다.
 
-코드·문서·설계에는 생성형 AI를 폭넓게 활용하고, 결과를 프로젝트 구조에 맞게 통합·수정했습니다.
+```sql
+ORDER BY sleep_date DESC, created_at DESC, id DESC
+LIMIT 1
+```
 
-## 결과 및 한계
+2026년 12월, AI 도구가 로컬 인메모리 DB에 합성 기록을 역순으로 넣어 AWS 브랜치의 수정 전후를 비교했습니다. 수정 전에는 점수와 분석 모두 1일을, 수정 후에는 2일을 반환했습니다. 두 테이블에서 각각 최신 행을 고르므로 한쪽의 계산이 늦으면 두 결과의 날짜가 다를 수 있습니다.
 
-실제 센서 수집부터 AWS IoT 유입, RDS 저장과 웹 대시보드까지 연결해 수업에서 시연했습니다. 외부에서 접속 가능한 AWS 수업용 데모를 완료한 범위이며, 장기 운영이나 수면 개선 효과를 검증한 서비스는 아닙니다.
+수업 시연은 센서 수집부터 외부에서 대시보드에 접속하는 과정까지 다뤘습니다. 장기 운영과 수면 개선 효과는 평가하지 않았습니다.

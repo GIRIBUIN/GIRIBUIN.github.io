@@ -1,8 +1,6 @@
-## Background
+## Searching without calling the university server
 
-Finding a building and room in the university timetable was cumbersome. I built collection, normalization, lookup, and the web UI, focusing on readable weekly room schedules.
-
-## System architecture
+I normalized different names for the same building and room and separated room records from class schedules. Changing the search time uses the same static files in the browser. A new timetable requires rebuilding those files.
 
 ```mermaid
 flowchart TB
@@ -18,14 +16,8 @@ flowchart TB
   J -->|Load static data| Q
 ```
 
-The browser searches prepared semester data instead of requesting the university server for each lookup.
+## Finding the next class on Sunday night
 
-## My role and design decisions
+A class includes its start time and excludes its end time. After the last class of the week, the search continues into the next week. A room with no classes today is distinct from one with no classes all week.
 
-I handled building/room normalization, schedule generation, time calculations, and responsive screens. Condition-based search is separate from direct room lookup.
-
-I made class start/end and weekly boundaries explicit and separated real current timestamps from manually selected campus times. Tests send the same queries to Python and TypeScript and compare states and ordering.
-
-## Current status
-
-Implementation of building/room search and the weekly timetable UI is complete. They show registered classes, not actual occupancy, reservations, opening status, or permission to use a room. A public deployment URL and external user evaluation are not yet available.
+[Boundary tests](https://github.com/GIRIBUIN/kuroom/blob/main/tests/test_availability.py) cover weekend classes, the same weekday next week and minimum gap length. The web tests compare room status and ordering against the Python reference for identical queries.

@@ -28,7 +28,7 @@ public/
         icon.png              # 선택: 프로젝트 아이콘
         thumbnail.png         # 선택: 공통 16:9 썸네일
         reference.png         # 선택: 이전 구현 참고 화면
-  files/                      # 이력서·포트폴리오 PDF
+  files/                      # 한국어·영어 공개용 이력서 PDF
   fonts/                      # 폰트와 라이선스
 ```
 

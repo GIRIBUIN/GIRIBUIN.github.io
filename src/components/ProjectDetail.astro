@@ -28,15 +28,15 @@ const contribution = role?.[locale] || (ownership ? summary : null);
       <p class="project-meta">{ownership?.type === 'team' ? ui.team + (ownership.teamSize ? ' · ' + ownership.teamSize + ' ' + ui.people : '') : ownership?.type === 'personal' ? ui.personal : ''}{origin && <> / {ui.projectOrigin[origin]}</>}{validation && <> / {ui.validationLabel}: {ui.validation[validation]}</>}{tags.length > 0 && <> / {tags.join(' · ')}</>}</p>
       {links.length > 0 && <nav class="icon-links project-links" aria-label={ui.links}>{links.map(link => <a class="icon-link" href={link.url} aria-label={link.label} title={link.label}><InterfaceIcon name={link.icon} /></a>)}</nav>}
     </header>
-    {(problem || contribution || decision) && <section class="project-brief" aria-label={ui.overview}><dl>
-      {problem && <div><dt>{ui.problem}</dt><dd>{problem}</dd></div>}
+    {(problem || contribution || decision || result) && <section class="project-brief" aria-label={ui.overview}><dl>
       {contribution && <div><dt>{ui.role}</dt><dd>{contribution}</dd></div>}
+      {result && <div class="brief-result"><dt>{ui.result}</dt><dd>{result}</dd></div>}
+      {problem && <div><dt>{ui.problem}</dt><dd>{problem}</dd></div>}
       {decision && <div><dt>{ui.decision}</dt><dd>{decision}</dd></div>}
     </dl></section>}
     <ProjectDemo project={project} locale={locale} />
     {!note && locale === 'en' && <p class="translation-note">{ui.translationNote}</p>}
     <div class="prose" lang={locale === 'en' && !note ? 'ko' : locale} data-project-body><Content /></div>
-    {result && <section class="result-section" aria-labelledby="result-heading"><h2 id="result-heading">{ui.result}</h2><p>{result}</p></section>}
     <a class="back-link bottom-back" href={localePath('/projects/', locale)}>← {ui.back}</a>
   </article>
   <DiagramViewer />

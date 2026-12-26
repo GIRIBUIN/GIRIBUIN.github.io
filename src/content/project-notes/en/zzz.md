@@ -1,8 +1,6 @@
-## Overview
+## Keeping sign-in and the dashboard during the move to AWS
 
-ZZZ was a four-person course project connecting room sensors and wearable data. Users could check their environment and activity before bed, then see a sleep score and its supporting information the next morning.
-
-## System architecture
+Separating ingestion, storage, scoring and presentation in the local version kept MQTT handling out of the web server. I moved storage from SQLite to MySQL on RDS and linked device readings to Google Health sleep records by user ID.
 
 ```mermaid
 flowchart TB
@@ -21,19 +19,19 @@ flowchart TB
   A -->|API responses| W["EC2 · Express dashboard"]
 ```
 
-The diagram shows the main data paths in our AWS course demo. We extended the initial Express/SQLite setup with IoT Core and Lambda for sensor ingestion, RDS for storage, API Gateway and Lambda for selected APIs, and Express on EC2 for the web layer. Rules calculate risk and sleep scores; Groq explains those results.
+Room conditions and activity inform the bedtime risk estimate. In the morning, rules determine the sleep score. My teammates’ explanation module uses generative AI to describe the result.
 
-## My role and design decisions
+## Why a late upload displaced a newer score
 
-I handled the execution structure, database schemas, Express APIs/dashboard, and team-module integration. Teammates led sensor/wearable collection and the prediction/Groq modules; I connected them to the service and modified the integration.
+Suppose the May 1 record arrives after May 2. The original query picked the larger ID, putting May 1 first. The dashboard needed the most recent night of sleep.
 
-- Separate collection, storage, processing, and service responsibilities.
-- Extend SQLite into user/device-based MySQL/RDS storage.
-- Update authentication, collection, storage, and screens for Google Health.
-- Calculate scores with rules and use Groq to explain the results.
+I changed [both Express and Lambda on the AWS branch](https://github.com/GIRIBUIN/zzz/commit/23f5dbf0ddf21adf3e9155e6d194ee5e65f87eb4) to use the following order for each user’s scores and analyses. Creation time and ID break ties within a night.
 
-I used generative AI extensively for code, documentation, and design, integrating and modifying its output for the project.
+```sql
+ORDER BY sleep_date DESC, created_at DESC, id DESC
+LIMIT 1
+```
 
-## Results and limitations
+In December 2026, an AI tool compared the AWS branch before and after the fix using synthetic records inserted in reverse order in a local in-memory database. Both queries returned May 1 before the change and May 2 afterward. Each table still supplies its own latest row, so the dates can differ if one calculation lags behind.
 
-We demonstrated physical sensor collection, AWS IoT ingestion, RDS storage, and the web dashboard in class. This completed an externally accessible AWS course demo; long-term operation and sleep-improvement outcomes were not validated.
+The class demo covered the path from a physical sensor to a remotely accessed dashboard. We did not evaluate long-term reliability or health outcomes.

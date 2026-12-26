@@ -35,11 +35,11 @@ KUTODO에서 읽은 로컬 자료:
 
 | V2 복사본 | 읽기 전용 원본 |
 | --- | --- |
-| public/files/resume-public.pdf | D:/99_career_scan/01_이력서/resume-public.pdf |
-| public/files/portfolio.pdf | D:/99_career_scan/02_포트폴리오/포트폴리오.pdf |
+| public/files/resume-public.pdf | 공개용 한국어 이력서 `resume-public-ko.pdf` |
+| public/files/resume-public-en.pdf | 공개용 영어 이력서 `resume-public-en.pdf` |
 | public/images/profile/jeonggil.jpg | D:/10_proj/GIRIBUIN.github.io/public/imgs/profile.jpg |
 
-PDF 내용은 수정하지 않고 첫 페이지를 렌더링해 확인했습니다. 소개·관심 분야는 기존 Contact/Profile과 PDF에서 확인한 Backend·Systems 방향을 짧게 번역·정리했습니다. 학력은 공개 이력서와 기존 resume.ts의 건국대학교 컴퓨터공학부·2027년 2월 졸업 예정 정보를 사용했습니다. 이메일은 공개 이력서와 기존 사이트의 giribuin@gmail.com을 사용합니다. 제공한 Portfolio PDF 안의 다른 이메일 표기는 원문을 그대로 유지했습니다.
+공개용 이력서 두 파일은 원본 그대로 사용합니다. 기존 포트폴리오 PDF는 공개 파일과 다운로드 목록에서 제거했습니다. 학력은 공개 이력서와 기존 resume.ts의 건국대학교 컴퓨터공학부·2027년 2월 졸업 예정 정보를 사용했습니다. 이메일은 공개 이력서와 기존 사이트의 giribuin@gmail.com을 사용합니다.
 
 GitHub·LinkedIn·Velog URL은 기존 사이트에서 확인한 값을 공통 config로 옮겼습니다. Instagram·Discord는 null로 두었습니다. 기존 프로젝트 참고 이미지의 현재 경로와 출처는 docs/ASSETS.md에 기록합니다.
 

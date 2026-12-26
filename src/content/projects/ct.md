@@ -3,43 +3,55 @@ slug: "ct"
 title: "ct"
 ownership: {"type":"personal","teamSize":null}
 category: "CLI"
-cardTech: ["Go","VS Code"]
-featured: false
+cardTech: ["Go","GitHub Actions","VS Code"]
+featured: true
 status: completed
 origin: "independent"
 validation: in-use
-role: {"ko":"CLI·템플릿·레지스트리·VS Code 연동부터 테스트·설치 스크립트·릴리스까지 직접 담당했습니다.","en":"Handled the CLI, templates, registry, VS Code integration, tests, installation scripts, and releases."}
+role: {"ko":"2026년 10월, 개인용 Go CLI를 개발했습니다. 문제별 폴더와 템플릿 생성, VS Code 연동, Windows·Linux 설치와 배포를 맡았습니다.","en":"I built this Go CLI in October 2026, including problem folders, language templates, VS Code integration, installation and releases for Windows and Linux."}
 tags: ["CLI","Developer tools"]
 section: "tools"
-order: 40
+order: 14
 trace: {"input":"언어별 풀이 파일·환경 준비","decision":"파일 보존 + 진단·설치 분리","output":"템플릿과 환경 진단 CLI"}
 technologies: ["Go","JSON","GitHub Actions","VS Code"]
-summary: "풀이 파일 생성, VS Code 연동과 환경 진단을 제공하는 개인 실사용 도구입니다. Windows·Linux 바이너리를 배포했습니다."
+summary: "직접 쓰는 도구를 만들고 배포를 자동화했습니다. 같은 명령을 동시에 실행해도 기존 풀이를 보존합니다."
 links: {"demo":null,"source":"https://github.com/GIRIBUIN/ct","release":"https://github.com/GIRIBUIN/ct/releases/tag/v0.3.1","video":"https://youtu.be/NN1xVfZOhDg?si=binFhCB4yua3H-Tc","caseStudy":null}
 logo: "/images/projects/ct/icon.png"
 thumbnail: "/images/projects/ct/thumbnail.png"
 hidden: false
-oneLine: "풀이 파일 생성·VS Code 실행·환경 진단을 돕는 CLI"
-problem: "언어별 풀이 파일과 개발환경의 반복 준비"
-decision: "기존 파일 보존, 환경 진단과 설치 계획 분리"
-result: "v0.3.1 Windows·Linux 바이너리 공개 배포"
-translations: {"en":{"oneLine":"A CLI for solution files, VS Code launch, and environment checks.","summary":"Generates solution files, opens VS Code, and diagnoses the local environment. Used personally and released for Windows and Linux.","problem":"Repeated setup of solution files and language environments.","decision":"Preserve existing files; separate diagnosis from installation.","result":"Published v0.3.1 binaries for Windows and Linux.","trace":{"input":"Repeated coding workspace setup","decision":"Preserve files; separate checks + setup","output":"Templates + environment-check CLI"}}}
+oneLine: "코딩 테스트 풀이 환경을 준비하는 Go CLI"
+problem: "파일이 없는지 확인한 뒤 쓰기 전에 다른 프로세스가 같은 경로에 풀이를 만들 수 있습니다."
+decision: "O_CREATE와 O_EXCL을 함께 사용해 파일을 처음 만든 프로세스만 템플릿을 쓰도록 했습니다."
+result: "같은 문제를 동시에 열어도 기존 풀이를 덮어쓰지 않습니다. 편집기 실행에 실패해도 생성한 파일은 남습니다."
+translations: {"en":{"oneLine":"A Go CLI that sets up a coding challenge workspace.","summary":"I built the CLI for my own practice and automated releases. Concurrent runs preserve existing solutions.","problem":"A second process could create the solution between the existence check and the write.","decision":"I combined O_CREATE and O_EXCL so only the process that created the file could write the template.","result":"Concurrent runs preserve existing solutions. A newly created file also survives a failed editor launch.","trace":{"input":"Repeated coding workspace setup","decision":"Preserve files; separate checks + setup","output":"Templates + environment-check CLI"}}}
 ---
 
-## 개발 배경
+## 같은 명령으로 시작하거나 이어 풀기
 
-코딩테스트를 풀 때마다 파일·컴파일 환경·VS Code 작업 폴더를 준비하는 과정이 번거로워 만든 Go CLI입니다. 혼자 개발하고 직접 사용하면서 풀이 생성과 환경 관리 기능을 확장했습니다.
+`ct 71A`를 실행하면 문제 폴더를 만들고 풀이 파일을 VS Code로 엽니다. 파일이 있는지 먼저 검사하고 나중에 쓰면 그 사이 다른 프로세스가 같은 파일을 만들 수 있습니다.
 
-문제 입력, 설정·템플릿, 파일 생성과 편집기 연결의 책임을 나눴습니다. 머신별 설정과 풀이 파일의 저장 위치도 분리했습니다.
+[파일 생성 함수](https://github.com/GIRIBUIN/ct/blob/main/internal/command/create.go#L20-L48)는 파일 시스템에 생성과 존재 여부 검사를 한 번에 요청합니다.
 
-## 주요 설계 결정
+```go
+file, err := os.OpenFile(
+    target,
+    os.O_WRONLY|os.O_CREATE|os.O_EXCL,
+    0644,
+)
+```
 
-- 같은 문제를 다시 실행해도 기존 풀이 파일을 덮어쓰지 않습니다.
-- doctor는 환경을 진단하고, setup은 계획을 보여준 뒤 설치합니다.
-- 내장 정의를 수정하지 않고 사용자 언어·플랫폼을 등록할 수 있습니다.
+이미 경로가 있으면 일반 파일인지 확인하고 쓰기를 건너뜁니다. [편집기 실행 실패 테스트](https://github.com/GIRIBUIN/ct/blob/main/internal/command/command_test.go#L149)에서는 새 풀이가 남는지 확인합니다. 배타적 생성은 중복 쓰기를 막지만 쓰기 도중 프로세스가 종료되면 불완전한 파일이 남을 수 있습니다.
 
-CLI·템플릿·레지스트리·VS Code 연동부터 테스트·설치 스크립트·릴리스까지 직접 담당했습니다. 반복해서 쓰는 도구인 만큼 새 기능보다 기존 파일을 보존하고 변경 전에 동작을 알 수 있도록 하는 데 신경 썼습니다.
+## 설정 파일에는 다른 보호 방식이 필요한 이유
 
-## 결과 및 한계
+설정은 기존 파일을 갱신해야 합니다. [저장 시 잠금을 얻은 뒤](https://github.com/GIRIBUIN/ct/blob/main/internal/registry/storage.go#L103-L187) 처음 읽은 내용과 현재 파일을 비교합니다. 다른 실행이 수정했다면 저장을 거절하고, 일치하면 임시 파일을 써서 교체합니다.
 
-Windows·Linux 바이너리를 공개 배포했고 개인적으로 사용하며 개선하고 있습니다. 기존 파일 보존과 환경 진단을 테스트하고 있지만, 모든 OS의 깨끗한 설치 재현이나 외부 사용자 성과까지 확인한 단계는 아닙니다.
+[설정 저장 테스트](https://github.com/GIRIBUIN/ct/blob/main/internal/registry/registry_test.go#L107-L140)는 Kotlin을 추가한 뒤 이전 설정으로 저장을 시도합니다. 저장이 거절되고 파일 내용이 바이트 단위로 그대로인지 검사합니다.
+
+개발 중에는 Windows에서 직접 설치하고 사용했습니다. 여러 프로세스의 동시 생성과 설정 충돌을 재현한 추가 실험은 개발 후 AI 도구가 수행했습니다.
+
+## Windows에서 첫 언어 입력만 거부된 이유
+
+PowerShell 테스트가 표준 입력 앞에 UTF-8 BOM을 붙여 첫 언어 이름이 등록값과 달라졌습니다. [입력 생성 코드를 수정](https://github.com/GIRIBUIN/ct/commit/ca5135bfcf99c446974c0de965a56d69c537bed1)해 BOM 없이 보내고, 회귀 테스트에서 실제 전달된 바이트를 확인하도록 했습니다.
+
+GitHub Actions에서 Windows 입력을 검사하고 v0.3.1에 Windows x64와 Linux x64·ARM64 실행 파일 세 종 및 체크섬을 공개했습니다.

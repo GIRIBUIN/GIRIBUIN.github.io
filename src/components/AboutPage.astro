@@ -10,24 +10,43 @@ import schoolLogo from '../../public/images/background/konkuk.png';
 interface Props { locale?: Locale; }
 const { locale = 'en' } = Astro.props;
 const ui = getUi(locale);
-const documents = getDocuments();
+const documents = getDocuments(locale);
 const portrait = site.profileImage ? await profileAsset(site.profileImage, 560) : null;
 const school = await getImage({ src: schoolLogo, width: 64, height: 64, format: 'webp', quality: 85 });
 const biography = {
-  ko: '낯선 문제는 직접 실행해 흐름을 살펴보고, 필요한 만큼 깊게 파고듭니다. 기능 구현뿐 아니라 실패할 수 있는 지점을 확인하려고 합니다. AI는 탐색과 반복에 활용하되 설계와 검증은 직접 책임집니다.',
-  en: 'I explore unfamiliar problems by running them and tracing how they work. Beyond implementing features, I look for where they can fail. I use AI for exploration and iteration, while taking responsibility for design and verification.',
+  ko: [
+    '기술을 고를 때는 먼저 요구사항과 실행 환경의 제약을 정리합니다. 기존 방식으로 어디까지 해결할 수 있는지 살펴보고, 새 기술이 필요한 이유를 설명할 수 있도록 내부 동작을 따라가 봅니다.',
+    '데이터가 어디서 생기고 어떤 과정을 거쳐 저장되는지 그려 보며 각 구성 요소가 맡을 일을 정합니다. 구현한 뒤에는 입력 순서를 바꾸거나 저장을 중단해 결과를 확인합니다. 성능을 비교할 때는 같은 조건에서 여러 번 실행해 처리 시간과 쿼리 수를 측정합니다.',
+    '앞으로는 여러 서비스가 함께 쓰는 플랫폼을 만들고 싶습니다. 특히 분산 시스템에서 일부 서버의 응답이 늦거나 끊길 때 데이터 일관성과 응답 시간이 어떻게 달라지는지에 관심이 있습니다.',
+  ],
+  en: [
+    'I start with the requirements and the constraints of the environment. Before adopting a new tool, I look at what the current approach can handle and trace how the tool works so I can explain why it fits.',
+    'I follow data from its source to storage to decide what each component should do. Then I change the order of inputs or interrupt a write to see what happens. To compare performance, I measure elapsed time and query counts across repeated runs under the same conditions.',
+    'I want to build platforms that support multiple services. In distributed systems, I’m especially interested in what happens to consistency and latency when some servers slow down or stop responding.',
+  ],
+};
+const somn = {
+  ko: 'Android 수면 앱 Somn의 아침 브리핑 위젯에서 수면 기록을 불러오기 전에 탭 동작을 등록했습니다. 기록이 없거나 조회에 실패해도 앱을 열 수 있습니다. 실제 기기에서 앱 실행과 수면 점수 표시를 확인했습니다.',
+  en: 'I registered the tap handler on Somn’s Morning Briefing widget before loading sleep data. The widget now opens the Android app even when records are missing or loading fails. I verified app launch and sleep score display on a physical device.',
 };
 ---
 <Layout title={ui.aboutTitle} locale={locale}>
   <header class="page-intro"><h1>{ui.aboutTitle}</h1><p>{site.name[locale]} · {site.role}</p></header>
   <div class="about-layout">
     <div class="about-content">
-      <p class="about-bio">{biography[locale]}</p>
-      <section id="education"><h2>{ui.education}</h2><div class="education-row"><span class="school-name"><img src={school.src} alt="" width="32" height="32" loading="lazy" decoding="async" />{site.educationProgram[locale]}</span><time datetime="2027-02">2027.02</time></div></section>
-      <section id="skills"><h2>{ui.skills}</h2><p class="skill-inventory">Java · Python · Go · SQL · Linux · Docker · Git</p></section>
-      {documents.length > 0 && <section id="documents"><h2>Documents</h2><nav class="text-links" aria-label={locale === 'ko' ? 'PDF 문서' : 'PDF documents'}>{documents.map(document => <a href={document.url} data-astro-reload>{document.label} ↓</a>)}</nav></section>}
-      <section id="contact"><h2>{ui.contact}</h2><ContactLinks className="contact-icons" /></section>
+      {biography[locale].map(paragraph => <p class="about-bio">{paragraph}</p>)}
     </div>
     {portrait && <img class="about-photo" src={portrait} alt={site.profileAlt[locale]} width="280" height="373" loading="lazy" />}
+    <div class="about-content">
+      <section id="education"><h2>{ui.education}</h2><div class="education-row"><span class="school-name"><img src={school.src} alt="" width="32" height="32" loading="lazy" decoding="async" />{site.educationProgram[locale]}</span><time datetime="2027-02">{site.educationStatus[locale]}</time></div></section>
+      <section id="skills"><h2>{ui.skills}</h2><p class="skill-inventory">Go · C++ · Python · JavaScript · SQL<br />Node.js · Express · MySQL · SQLite<br />AWS · Linux · Docker · GitHub Actions</p></section>
+      <section id="open-source">
+        <h2>{locale === 'ko' ? '오픈소스 기여' : 'Open source'}</h2>
+        <p><a href="https://github.com/Vic-41148/somn/pull/62">Somn · PR #62</a> · {locale === 'ko' ? '병합 완료' : 'Merged'}</p>
+        <p>{somn[locale]}</p>
+      </section>
+      {documents.length > 0 && <section id="documents"><h2>{locale === 'ko' ? '문서' : 'Documents'}</h2><nav class="text-links" aria-label={locale === 'ko' ? 'PDF 문서' : 'PDF documents'}>{documents.map(document => <a href={document.url} data-astro-reload>{document.label} ↓</a>)}</nav></section>}
+      <section id="contact"><h2>{ui.contact}</h2><ContactLinks className="contact-icons" /></section>
+    </div>
   </div>
 </Layout>

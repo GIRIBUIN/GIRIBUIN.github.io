@@ -10,26 +10,25 @@ origin: null
 validation: prototype
 tags: ["Embedded","MQTT","Device diagnostics"]
 section: "tools"
-order: 20
+order: 40
 trace: {"input":"센서·게이트 노드 상태","decision":"MQTT 수집 + heartbeat 진단","output":"중앙 주차 모형 대시보드"}
 technologies: ["Raspberry Pi","C","Python","MQTT","Flask","SQLite"]
-oneLine: "Raspberry Pi 3대와 MQTT로 감지·게이트·모니터링을 연결한 주차장 모형"
-summary: "RPi3 중앙 노드를 맡아 MQTT·SQLite·Flask 대시보드, 커널 상태 진단과 로컬 네트워크를 통합했습니다."
-problem: "감지·제어 장치의 상태와 이벤트 수집"
-decision: "MQTT 구독, heartbeat와 커널 상태 인터페이스"
-result: "실제 센서·모터를 포함한 3-node 수업 시연 완료"
+oneLine: "Raspberry Pi 세 대로 주차 감지와 게이트 제어를 연결한 주차장 모형"
+summary: "중앙 노드에서 MQTT 메시지를 수집하고 주차 상태와 장치의 마지막 응답 시각을 따로 추적했습니다."
+problem: "주차 상태가 바뀌지 않으면 센서가 정상이어도 이벤트가 없습니다. 이벤트만으로는 장치의 통신이 끊겼는지 알기 어렵습니다."
+decision: "주차·게이트 이벤트와 별도로 주기적인 상태 신호를 받아 마지막 수신 시각을 비교합니다."
+result: "실제 센서와 모터를 연결해 세 장치와 대시보드를 수업에서 시연했습니다. 중앙 노드가 멈추면 메시지 수집과 화면 갱신이 함께 중단됩니다."
 links: {"demo":null,"source":"https://github.com/GIRIBUIN/RPI-Parking-service-driver","release":null,"video":"https://youtu.be/YD9IXrkSWf0","caseStudy":null}
 logo: "/images/projects/smart-parking/icon.png"
 thumbnail: "/images/projects/smart-parking/thumbnail.png"
 hidden: false
-translations: {"en":{"title":"Smart Parking","oneLine":"A three-Pi MQTT prototype for parking sensors, gates, and monitoring.","summary":"Built the RPi3 MQTT/SQLite/Flask hub, kernel status diagnostics, and local network integration.","problem":"Collect states and events from sensing and gate devices.","decision":"Use MQTT subscriptions, heartbeats, and kernel status interfaces.","result":"Demonstrated the three-node system with real sensors and motors.","trace":{"input":"Sensor + gate node state","decision":"MQTT collection + heartbeat checks","output":"Central parking-model dashboard"}}}
+translations: {"en":{"title":"Smart Parking","oneLine":"A three-board Raspberry Pi parking model that links occupancy sensors and gate control.","summary":"I collected MQTT messages on the central node and tracked occupancy separately from the last signal received from each device.","problem":"A healthy sensor may send no parking events when occupancy stays the same. Silence alone cannot tell us whether the connection is down.","decision":"The central node checks the last heartbeat from each device independently of parking and gate events.","result":"We demonstrated all three boards, physical sensors, a motor and the dashboard in class. If the central node stops, both collection and dashboard updates stop with it.","trace":{"input":"Sensor + gate node state","decision":"MQTT collection + heartbeat checks","output":"Central parking-model dashboard"}}}
+role: {"ko":"3인 팀에서 중앙 노드의 무선 네트워크, MQTT 브로커와 구독 프로그램, SQLite 저장, Flask 대시보드와 커널 상태 연동을 맡았습니다.","en":"On a team of three, I handled the central wireless network, MQTT broker and subscriber, SQLite storage, Flask dashboard and kernel status interface."}
 ---
 
-## 프로젝트 소개
+## 감지와 제어는 각 장치에서, 이력은 중앙에서
 
-Raspberry Pi 세 대로 주차 감지, 게이트 제어와 중앙 모니터링을 나눈 3인 팀 프로젝트입니다. 센서·모터가 달린 주차장 모형의 상태와 이벤트를 MQTT로 연결했습니다.
-
-## 시스템 아키텍처
+팀원이 맡은 첫 번째 장치는 주차 상태를 발행합니다. 두 번째 장치는 만차 여부를 구독해 게이트를 제어하고 입출차 이벤트를 보냅니다. 중앙 노드는 MQTT 주제별로 메시지를 받아 SQLite에 저장하고 Flask로 화면에 제공합니다.
 
 ```mermaid
 flowchart TB
@@ -40,7 +39,7 @@ flowchart TB
     P2["RPi2 · 게이트 / 부저"]
   end
   P1 -->|주차 상태 · heartbeat| B
-  P2 <-->|게이트 이벤트 / 만차 상태| B
+  P2 <-->|게이트 이벤트 · heartbeat / 만차 상태| B
   subgraph central["RPi3 · 중앙 서비스"]
     B["Mosquitto · MQTT broker"] --> S["MQTT subscriber"]
     S --> D[("SQLite · 상태 / 이벤트")]
@@ -48,19 +47,8 @@ flowchart TB
   end
 ```
 
-장치 제어와 중앙 저장·표시를 분리하고, MQTT topic을 통합 기준으로 사용했습니다.
+## 신호가 끊겼을 때 알 수 있는 것
 
-## 담당 역할 · RPi3 중앙 서비스
+[중앙 수신 프로그램](https://github.com/GIRIBUIN/RPI-Parking-service-driver/blob/main/rpi3/mqtt_handler.py)은 장치의 마지막 heartbeat를 받은 뒤 기본 제한 시간인 5초가 지나면 오프라인으로 표시합니다. 상태를 `/dev`로 커널 모듈에 전달하고 `/proc`에서 확인할 수 있도록 연결했습니다.
 
-팀원마다 Raspberry Pi 한 대씩을 맡았고, 저는 중앙 노드 RPi3를 담당했습니다.
-
-- Mosquitto broker와 MQTT subscriber
-- 상태·이벤트의 SQLite 저장과 Flask 대시보드
-- heartbeat와 커널 상태 인터페이스를 이용한 장치 진단
-- Wi-Fi AP와 로컬 네트워크 통합
-
-주차 상태와 장치의 연결 상태를 따로 확인할 수 있도록 heartbeat를 받았습니다. 진단 정보는 대시보드와 /dev·/proc 인터페이스로 연결했습니다. RPi1·RPi2의 센서·게이트 드라이버는 팀원이 구현했습니다.
-
-## 결과 및 한계
-
-실제 센서·모터, 세 Raspberry Pi와 브라우저 대시보드를 통합해 수업 시연을 마쳤습니다. 중앙 RPi3에 의존하는 주차장 모형이며, 실제 주차장 배포나 장애 복구·장기 안정성까지 검증한 구조는 아닙니다.
+이 표시는 최근 신호가 도착하지 않았다는 뜻입니다. 장치 고장과 네트워크 지연을 구별하거나 장치를 자동 복구하는 기능은 없습니다.

@@ -54,7 +54,7 @@ try {
     const prefetch = page.waitForRequest(request => new URL(request.url()).pathname === target && !request.isNavigationRequest());
     await page.locator('.project-heading a').first().hover(); await prefetch;
     assert.equal(page.frames().length, 1, 'Prefetch must not instantiate demo iframes');
-    await page.getByRole('button', { name: 'Featured', exact: true }).click();
+    await page.getByRole('button', { name: locale === 'ko' ? '대표' : 'Featured', exact: true }).click();
     const row = page.locator('#project-list article:visible').first(), bounds = await row.boundingBox();
     await row.click({ position: { x: bounds.width - 12, y: bounds.height - 12 } }); await page.waitForURL('**' + target);
     if (width === 360) {

@@ -5,7 +5,7 @@ import { openSite } from './browser-harness.mjs';
 const out=resolve('.verification');mkdirSync(out,{recursive:true});
 const site=await openSite();const passed=[],errors=[];
 const pass=name=>{passed.push(name);console.log('PASS '+name);};
-const expected=['zzz','smart-parking','review-analyzer','ct','kuroom','kutodo','baljucall','convoary','spool','kvcompact'];
+const expected=['zzz','kutodo','ct','convoary','review-analyzer','smart-parking','kuroom','baljucall','spool','kvcompact'];
 const connect=async options=>{
   const context=await site.browser.newContext({locale:'en-US',reducedMotion:'reduce',...options});
   await context.route('**/*',route=>new URL(route.request().url()).hostname==='127.0.0.1'?route.continue():route.abort());
@@ -19,7 +19,7 @@ try{
   const visibleProjects=()=>page.locator('#project-list [data-project]:visible').evaluateAll(items=>items.map(el=>el.dataset.project));
   await goto('/');
   assert.equal(await page.locator('h1').textContent(),'Jeong-gil Choi');
-  assert.equal(await page.locator('.home-intro .eyebrow').textContent(),'Backend / Systems / Platform');
+  assert.equal(await page.locator('.home-intro .eyebrow').textContent(),'Backend & Cloud');
   assert.equal(await page.locator('astro-island,main canvas,dialog').count(),0);
   assert.equal(await page.locator('canvas,[data-header-pet]').count(),0);
   assert.equal(await page.locator('.brand img').getAttribute('src'),'/favicon.svg');
@@ -42,14 +42,14 @@ try{
   assert.deepEqual(await page.locator('.project-filters button[data-filter]').allTextContents(),['All','Featured','In Progress','Planned','Completed']);
   await page.getByRole('button',{name:'Featured',exact:true}).click();
   await page.waitForFunction(()=>document.querySelectorAll('#project-list article:not([hidden])').length===3);
-  assert.deepEqual(await visibleProjects(),['zzz','kutodo','convoary']);
+  assert.deepEqual(await visibleProjects(),['zzz','kutodo','ct']);
   assert.equal(new URL(page.url()).searchParams.get('filter'),'featured');
   await page.reload();await page.locator('[data-filters-ready]').waitFor();
   await page.waitForFunction(()=>document.querySelector('.project-filters button[aria-pressed="true"]').textContent==='Featured');
-  assert.deepEqual(await visibleProjects(),['zzz','kutodo','convoary']);
+  assert.deepEqual(await visibleProjects(),['zzz','kutodo','ct']);
   await page.getByRole('button',{name:'Completed',exact:true}).click();
   await page.waitForFunction(()=>document.querySelector('.project-filters button[aria-pressed="true"]').textContent==='Completed');
-  assert.deepEqual(await visibleProjects(),['zzz','smart-parking','review-analyzer','ct','kuroom','kutodo','convoary']);
+  assert.deepEqual(await visibleProjects(),['zzz','kutodo','ct','convoary','review-analyzer','smart-parking','kuroom']);
   await page.getByRole('button',{name:'Planned',exact:true}).click();
   await page.waitForFunction(()=>document.querySelector('.project-filters button[aria-pressed="true"]').textContent==='Planned');
   assert.deepEqual(await visibleProjects(),['baljucall','kvcompact']);
@@ -58,12 +58,12 @@ try{
   assert.deepEqual(await visibleProjects(),['spool']);
   await page.locator('#language-toggle').click();
   await page.locator('.language-nav a[lang="ko"]').click();await page.waitForURL('**/ko/projects/?filter=active');
-  await page.waitForFunction(()=>document.querySelector('.project-filters button[aria-pressed="true"]').textContent==='In Progress');
+  await page.waitForFunction(()=>document.querySelector('.project-filters button[aria-pressed="true"]').textContent==='개발 중');
   assert.deepEqual(await visibleProjects(),['spool']);
   assert.equal(await page.locator('html').getAttribute('lang'),'ko');
   pass('All/Featured/In Progress/Planned/Completed filters, keyboard activation, query persistence, refresh and EN/KO');
 
-  await page.getByRole('button',{name:'Completed',exact:true}).click();
+  await page.getByRole('button',{name:'완료',exact:true}).click();
   await page.waitForFunction(()=>document.querySelectorAll('#project-list article:not([hidden])').length===7);
   const selectedRow=page.locator('#project-list article[data-project="kutodo"]');
   const selectedBounds=await selectedRow.boundingBox();
@@ -121,11 +121,27 @@ try{
       assert.ok(await page.locator('.site-header a').evaluateAll(items=>items.every(el=>el.getBoundingClientRect().right<=innerWidth)));
       if(path==='/ko/projects/'){
         await page.locator('[data-filters-ready]').waitFor();
-        const filter=page.getByRole('button',{name:'Featured',exact:true});
+        const filter=page.getByRole('button',{name:'대표',exact:true});
         await filter.click();await page.waitForFunction(()=>document.querySelectorAll('#project-list article:not([hidden])').length===3);
         assert.ok(await filter.evaluate(el=>el.getBoundingClientRect().height>=44));
       }
       if((width===390||width===1440)&&['/ko/','/ko/projects/','/ko/about/','/ko/projects/zzz/'].includes(path))await page.screenshot({path:join(out,'v3-'+(path==='/ko/'?'home':path.split('/').filter(Boolean).slice(1).join('-'))+'-'+width+'.png'),fullPage:true});
+    }
+  }
+  for(const prefix of ['', 'ko/']){
+    await page.setViewportSize({width:390,height:844});
+    await goto('/'+prefix+'about/');
+    const intro=await page.locator('.about-bio').last().boundingBox();
+    const photo=await page.locator('.about-photo').boundingBox();
+    assert.ok(photo.y >= intro.y+intro.height,'Bio precedes mobile portrait');
+    for(const slug of ['zzz','kutodo','ct']){
+      await goto('/'+prefix+'projects/'+slug+'/');
+      const result=await page.locator('.brief-result').boundingBox();
+      const demo=await page.locator('.project-demo').boundingBox();
+      assert.ok(result.y+result.height<=demo.y);
+      const content=page.locator('.prose pre,.prose table');
+      assert.ok(await content.count()>0);
+      assert.ok(await content.evaluateAll(els=>els.every(el=>el.scrollWidth<=el.clientWidth+1)),slug+' mobile code/table overflow');
     }
   }
   pass('360/390/412/430/768/1280/1440px typography/navigation/filters and media bounds; no page overflow');
@@ -140,10 +156,16 @@ try{
   assert.equal(new URL(page.url()).pathname,'/ko/projects/zzz/');
   await goto('/ko/about/');
   assert.equal(await page.locator('a[href="/files/resume-public.pdf"]').count(),1);
-  assert.equal(await page.locator('a[href="/files/portfolio.pdf"]').count(),1);
-  for(const path of ['/files/resume-public.pdf','/files/portfolio.pdf']){
+  assert.equal(await page.locator('a[href="/files/portfolio.pdf"]').count(),0);
+  await goto('/about/');
+  assert.equal(await page.locator('a[href="/files/resume-public-en.pdf"]').count(),1);
+  assert.equal(await page.locator('a[href="/files/portfolio.pdf"]').count(),0);
+  assert.equal((await page.request.get(site.base+'/files/portfolio.pdf')).status(),404);
+  for(const path of ['/files/resume-public.pdf','/files/resume-public-en.pdf']){
     const response=await page.request.get(site.base+path);assert.equal((await response.body()).subarray(0,4).toString(),'%PDF');
   }
+  assert.equal(await page.locator('#contact a[href^="mailto:"]').getAttribute('href'),'mailto:giribuin@gmail.com');
+  await goto('/ko/about/');
   assert.equal(await page.locator('#contact a[href^="mailto:"]').getAttribute('href'),'mailto:giribuin@gmail.com');
   pass('Readable diagram expansion/ESC/focus return and valid existing PDF/contact assets');
 

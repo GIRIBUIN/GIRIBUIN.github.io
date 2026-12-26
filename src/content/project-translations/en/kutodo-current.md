@@ -1,16 +1,19 @@
-## Overview
+## Loading 1,000 tasks in five queries
 
-KUTODO is a three-person Computer Science graduation project at Konkuk University, completed across the two semesters of 2026. It combines imported eCampus coursework and personal tasks in a local database, with task editing, completion and trash, folders/lists/tags, home filtering, month/week calendars, and Android today/week/month widgets.
+The repository fetched the task list once, then looked up tags and source records separately for each task. This N+1 pattern added two SELECT statements per task.
 
-Without a public API, the user signs in through WebView before HTML collection. This is a reviewed, selective import into local storage, not two-way synchronization that modifies school records.
+The [new query path](https://github.com/GIRIBUIN/KU_GRADUATION_PROJECT/blob/main/lib/data/repositories/drift_task_repository.dart#L86-L104) groups task IDs in batches of 500, fetches tags and source records once per batch and joins them in memory. For 1,000 tasks, that adds four queries to the initial list lookup.
 
-## My Contribution
+| Version | SELECTs | Median time |
+| --- | ---: | ---: |
+| [v5 samples](https://github.com/GIRIBUIN/KU_GRADUATION_PROJECT/blob/main/docs/evidence/db/task-list-2026-10-29T14-17-14-061288Z.json) | 2,001 | 96.28 ms |
+| [v6 samples](https://github.com/GIRIBUIN/KU_GRADUATION_PROJECT/blob/main/docs/evidence/db/task-list-2026-10-29T15-37-43-034316Z.json) | 5 | 20.57 ms |
 
-I handled eCampus sessions and HTML collection/parsing, DB redesign, migrations and query measurements, source comparison and selective import, and shared task flows. I connected teammates' home, calendar and widgets to the DB v7/list contracts, integrated main, and documented the work.
+The [benchmark](https://github.com/GIRIBUIN/KU_GRADUATION_PROJECT/blob/main/docs/검증%20및%20측정.md) used 1,000 synthetic active personal tasks in Drift with in-memory SQLite on Windows. Each version had 3 warm-ups and 10 timed runs. Median time for `getTasks()`, including model and relationship loading, **fell 78.6%**. The schema and queries changed together, so the timing cannot isolate batching alone. Disk I/O and Android rendering were outside the measurement.
 
-Uibin Lee owned the home UI and today/week widgets; Yuhwan Lee owned the app calendar and monthly widget. My widget contribution was data compatibility and integration, not sole authorship. [Semester work and roles](https://github.com/GIRIBUIN/KU_GRADUATION_PROJECT/blob/main/docs/학기별%20개발%20성과와%20역할.md) links the supporting history.
+## Why opening a preview could mark tasks complete
 
-## eCampus Import
+Without a public API, the app reads HTML using a WebView login session. A malformed response could look like an empty list. The old preview could then mark missing tasks complete before the user confirmed anything.
 
 ```mermaid
 flowchart TB
@@ -24,35 +27,16 @@ flowchart TB
   D -->|After commit| W["Notification · widget updates"]
 ```
 
-Source keys and original fields distinguish NEW / CHANGED / MISSING items. Preview does not write to the DB; selected changes are applied in one transaction. OS calls such as notification updates run after commit, separating external side effects from storage failures.
+The importer checks for fetch errors, parsing failures and incomplete pagination before comparing source identifiers and fields. Renaming a task does not break its link to the original assignment. Imports preserve personal notes, tags and list membership, and missing tasks stay in place by default.
 
-Source records are separate from user notes, lists and tags, preserving user edits during re-import. Response completeness and parsing errors are checked before reviewing missing items, so failed collection is not treated as a successful empty response that completes existing tasks.
+[Write failure tests](https://github.com/GIRIBUIN/KU_GRADUATION_PROJECT/blob/main/test/data/services/ecampus_review_v6_test.dart#L313-L369) use a SQLite trigger to abort the second of two task completions. Both tasks stayed active, with no import session or notification scheduled. Notifications and widget updates run only after commit.
 
-## Data Model & Migration
+## Migrating lists and widgets
 
-The v5→v6 work separated source and user data and added batched relation loading, transactional application, foreign keys and migration records. Fixed inputs reproduced note overwrites, stale completion timestamps and unexpected-HTML handling before and after fixes.
+In v6, folders grouped lists and also held tasks directly. In v7, each task belongs to one list. I converted existing folders to lists with the same IDs and moved unassigned tasks to a default list. I preserved completion status, trash state and source links, then adapted the widgets to read the new structure. The benchmark above predates this migration.
 
-The v6→v7 migration separated a folder's former grouping/storage responsibilities into **folder → list → task**. Every task belongs to one list; tags remain independent. Migration preserves membership, completion, trash and source links, with invalid-membership and rollback checks. These classification/migration changes are distinct from the v5→v6 performance measurement below.
+[Team responsibilities](https://github.com/GIRIBUIN/KU_GRADUATION_PROJECT/blob/main/docs/학기별%20개발%20성과와%20역할.md) · [Device check](https://github.com/GIRIBUIN/KU_GRADUATION_PROJECT/blob/main/docs/evidence/integration/latest-main-20261128.json) · [Final presentation](https://youtu.be/gma9HP5-IUY)
 
-## Query Performance
+## Device verification
 
-Per-task relation queries were replaced with batched loading in groups of 500 IDs.
-
-| Synthetic tasks | Query median: v5 → v6 | SELECTs per query: before → after |
-| --- | --- | --- |
-| 100 | 16.204 → 4.3145 ms | 201 → 3 |
-| 1,000 | 96.2755 → 20.5745 ms | 2,001 → 5 |
-
-The same Windows environment and Drift in-memory SQLite setup used three warm-ups and ten measured repetitions per size. The 1,000-task median decreased by approximately 78.6%. This is not an Android app, disk-DB or current-v7 benchmark. [Conditions, raw results and limitations](https://github.com/GIRIBUIN/KU_GRADUATION_PROJECT/blob/main/docs/검증%20및%20측정.md) are documented.
-
-## Validation & Results
-
-- The November 28 integration baseline records 316 passing Flutter tests and 23 Android widget tests. After restoring toolbar actions, 61 home tests and analysis were checked separately. These overlapping suites are not added together.
-- On a Galaxy S24 with the November 28 build, sign-in → review → selected import was confirmed. Eight existing tasks were preserved, two new tasks were placed in their course list, and DB `integrity_check` returned `ok`. The [sanitized verification record](https://github.com/GIRIBUIN/KU_GRADUATION_PROJECT/blob/main/docs/evidence/integration/latest-main-20261128.json) identifies the tested snapshot.
-- Published the v0.1.1 Android APK, [final presentation video](https://youtu.be/gma9HP5-IUY) and [presentation PDF](https://github.com/GIRIBUIN/KU_GRADUATION_PROJECT/blob/main/docs/materials/final/KUTODO_2026_최종발표.pdf). Demo above is a separate UI walkthrough.
-
-## Limitations
-
-Project completion does not mean every environment is fully verified. The v0.1.1 release records APK build, signature and packaging checks; the S24 import check above used the earlier November 28 build. It does not establish full device regression coverage for the latest APK.
-
-Device session/cookie cleanup, a WebView-dismissal `MissingPluginException`, launcher-specific widget behavior, midnight/power restrictions and actual notification delivery still need follow-up. iOS, web, cross-device sync, OCR and store distribution are outside the completed scope.
+On November 28, 2026, the integration build on a Galaxy S24 preserved 8 tasks, added 2 to a course list and passed the database integrity check after sign-in and import. Full device regression testing of the later v0.1.1 APK remains open.

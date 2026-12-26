@@ -1,15 +1,9 @@
-## Kokchack
+## What Baljucall preserved at order time
 
-Kokchack is a planned orders and bookkeeping service for small stores. Employees would request items through Android; owners would manage supplier orders, payment records, and ledgers through Android and a PC web application.
+I built the prototype around my family’s store. Inventory was organized by storage location and orders by supplier. Each store had its own SQLite database. An order kept a snapshot of item and supplier details, so later catalog edits left the original order intact.
 
-The current scope is requirements and data-rule review. Owners would copy order messages into external messaging apps themselves. Payments refer to recording payment facts, not executing bank transfers.
+The debug APK built successfully. The full test suite did not pass, and the prototype never reached device installation, store use or public distribution.
 
-## Earlier prototype — Baljucall
+## Payment rules still under review for Kokchack
 
-The implementation below belongs to an earlier Flutter/SQLite prototype, not the current Kokchack plan.
-
-My father described his store's ordering workflow. I translated it into stock checks, supplier orders, deliveries, and payment records. Users reviewed and sent messages manually through external apps.
-
-Each store had a local SQLite database. Orders retained item and supplier snapshots; Excel import/export and backup/restore were also connected. I used AI-generated and suggested code extensively, applying, modifying, and integrating it rather than independently designing every internal part.
-
-The preserved debug APK built, but the reviewed suite included 57 failing tests. It was not installed on a real device, used in the store, or distributed externally. These are historical prototype results, not Kokchack implementation or deployment results.
+The plan lets staff request items on Android and owners manage orders and ledgers on Android and the web. Users would send supplier messages through an external app. How to allocate prepayments across orders remains open.

@@ -6,7 +6,7 @@ export function localePath(pathname: string, locale: Locale): string {
 const en = {
   nav: { home: 'Home', projects: 'Projects', about: 'About' },
   navigation: 'Main navigation', language: 'Language', skip: 'Skip to content',
-  description: 'Jeong-gil Choi — Backend, systems, and platform engineering. Project decisions, implementation, and validation.',
+  description: 'Jeong-gil Choi — Backend and cloud projects, from system design to performance measurements.',
   selected: 'Selected projects', allProjects: 'All projects', archiveIntro: 'Projects, experiments, and the engineering behind them.',
   filters: 'Filter projects', projectCount: 'projects', empty: 'No projects match this filter.',
   filter: { all: 'All', featured: 'Featured', planning: 'Planned', active: 'In Progress', completed: 'Completed' },
@@ -30,7 +30,15 @@ const en = {
 };
 const ko: typeof en = {
   ...en, navigation: '주요 탐색', language: '언어 선택', skip: '본문으로 건너뛰기',
-  description: '최정길 — 백엔드, 시스템, 플랫폼 엔지니어링. 프로젝트의 설계 판단과 구현, 검증 경험을 정리합니다.',
+  description: '최정길 — 백엔드와 클라우드 프로젝트의 설계 판단, 구현과 검증 과정을 소개합니다.',
+  selected: '대표 프로젝트', allProjects: '전체 프로젝트', back: '전체 프로젝트',
+  education: '학력', skills: '주요 기술', contact: '연락처',
+  filter: { all: '전체', featured: '대표', planning: '기획', active: '개발 중', completed: '완료' },
+  projectStatus: { planning: '기획', active: '개발 중', completed: '완료', archived: '보관' },
+  validation: { prototype: '시제품', tested: '테스트', 'in-use': '실사용' },
+  projectOrigin: { independent: '자체 기획', guided: '가이드 기반', foundation: '기초 실습' },
+  validationLabel: '검증', overview: '개요', problem: '문제', role: '담당 범위',
+  decision: '설계 판단', result: '검증 결과', links: '관련 링크', demo: '시연',
   archiveIntro: '프로젝트와 실험, 그 안에서 내린 기술적 판단을 기록합니다.',
   filters: '프로젝트 필터', projectCount: '개 프로젝트', empty: '이 분류에 해당하는 프로젝트가 없습니다.',
   filterHelpTitle: '프로젝트 분류 안내',

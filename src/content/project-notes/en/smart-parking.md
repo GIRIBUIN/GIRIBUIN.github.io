@@ -1,8 +1,6 @@
-## Overview
+## Local control and a central event history
 
-Our three-person team split parking sensing, gate control, and central monitoring across three Raspberry Pis. MQTT connected the states and events of a parking model with physical sensors and motors.
-
-## System architecture
+My teammates built the sensing and gate nodes. The first publishes occupancy. The second subscribes to lot status, controls the gate and reports entries and exits. The central subscriber records events by MQTT topic in SQLite and serves them through Flask.
 
 ```mermaid
 flowchart TB
@@ -13,7 +11,7 @@ flowchart TB
     P2["RPi2 · gate / buzzer"]
   end
   P1 -->|Slot state · heartbeat| B
-  P2 <-->|Gate events / lot status| B
+  P2 <-->|Gate events · heartbeat / lot status| B
   subgraph central["RPi3 · central service"]
     B["Mosquitto · MQTT broker"] --> S["MQTT subscriber"]
     S --> D[("SQLite · state / events")]
@@ -21,19 +19,8 @@ flowchart TB
   end
 ```
 
-Device control was separate from central storage and display, with MQTT topics providing the integration contract.
+## What a missed heartbeat tells us
 
-## My role · RPi3 central service
+The [central subscriber](https://github.com/GIRIBUIN/RPI-Parking-service-driver/blob/main/rpi3/mqtt_handler.py) marks a device offline when its last heartbeat is more than five seconds old by default. It reports status to the kernel module through `/dev` for inspection through `/proc`.
 
-Each teammate owned one Raspberry Pi. I handled RPi3, the central node.
-
-- Mosquitto broker and MQTT subscriber
-- SQLite state/event storage and the Flask dashboard
-- Heartbeats and kernel status interfaces for diagnostics
-- Wi-Fi AP and local network integration
-
-Heartbeats let us check connectivity separately from parking state. I exposed diagnostics through the dashboard and /dev and /proc interfaces. Teammates implemented the sensing and gate drivers on RPi1/RPi2.
-
-## Results and limitations
-
-We integrated the physical sensors/motors, all three Raspberry Pis, and the browser dashboard for the course demonstration. This model depends on the central RPi3; real-car-park deployment, recovery, and long-term reliability were not validated.
+The flag indicates a missing signal. It cannot distinguish hardware failure from network delay or recover a device automatically.
