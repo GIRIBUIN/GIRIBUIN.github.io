@@ -54,6 +54,7 @@ test('localized detail, source links, media, canonical URLs and old /work URLs r
         assert.ok(html.includes('youtube-nocookie.com/embed/') && html.includes('loading="lazy"'));
         const brief=html.match(/<section class="project-brief"[^>]*>(.*?)<\/section>/s);
         assert.ok(brief && brief.index < html.indexOf('<iframe'),slug+' overview must precede the demo');
+        assert.ok(html.indexOf('data-project-body') < html.indexOf('<iframe'),slug+' decision narrative must precede the demo');
         assert.ok(brief[1].includes('class="brief-result"'));
         if(slug==='kutodo')for(const value of ['2,001','5','78.6%','Windows','SQLite','1,000'])assert.ok(brief[1].includes(value));
         if(slug==='zzz')for(const value of ['EC2','Lambda','RDS',prefix?'수면 날짜':'sleep date'])assert.ok(brief[1].includes(value));

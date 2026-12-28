@@ -8,6 +8,7 @@ featured: false
 status: completed
 origin: null
 validation: prototype
+notes: {"en":"en/review-analyzer-story"}
 tags: ["Web","Data integration"]
 section: "tools"
 order: 30
@@ -27,9 +28,15 @@ translations: {"en":{"oneLine":"A web prototype that summarizes product reviews 
 role: {"ko":"3인 팀에서 인증·라우트·DB와 개인 라이브러리를 맡고 팀원의 리뷰 수집 및 분석 모듈을 웹 화면에 연결했습니다.","en":"On a team of three, I handled authentication, routes, database design and the library. I integrated my teammates’ collection and analysis modules with the web UI."}
 ---
 
+## 분석을 만드는 일과 저장하는 일 나누기
+
+상품 링크와 키워드로 리뷰를 요약하는 3인 팀 프로젝트에서 인증·DB·개인 라이브러리와 웹 통합을 맡았습니다. 수집과 분석 모듈을 연결하는 것뿐 아니라, 여러 사람이 같은 결과를 저장할 때 무엇을 함께 쓰고 무엇을 개인 데이터로 남길지 정해야 했습니다.
+
 ## 라이브러리에서 지우는 것은 사용자와 분석의 연결
 
 Flask는 로그인 세션에서 사용자를 확인합니다. 분석 내용은 `ANALYSES`에 두고 저장할 때 `LIBRARY`에 두 ID를 추가합니다. 같은 사용자가 같은 결과를 중복 저장할 수 없으며 삭제할 때는 해당 사용자의 연결만 지웁니다. [로그인 시연](https://youtu.be/Dqj01tUyWdQ)에서 세션을 시작하는 흐름을 볼 수 있습니다.
+
+본문을 사용자마다 복사하는 대신 분석과 저장 관계를 나눈 구조입니다. 삭제 범위가 분명해지는 대신, 조회와 삭제마다 사용자 ID와 분석 ID의 관계를 지켜야 합니다. 이 저장 구조가 있다고 해서 모든 분석 요청에서 기존 결과를 자동 재사용하는 캐시를 구현한 것은 아닙니다.
 
 ```mermaid
 flowchart TB
@@ -49,3 +56,9 @@ flowchart TB
 ## 수집을 재현하기 어려울 때 쓰는 데모
 
 [데모 모드](https://github.com/GIRIBUIN/Review-Analyzer#readme)에서는 입력 URL을 저장용 식별값으로 쓰고 리뷰는 비식별 하늘보리 샘플에서 읽습니다. 키워드 추출과 요약, 저장은 그대로 실행하므로 Gemini API와 MySQL이 필요합니다. 같은 입력으로 수집 이후의 경로를 점검할 수 있습니다.
+
+외부 사이트의 수집 성공과 내부 분석·저장 경로를 따로 확인할 수 있는 선택입니다. 반면 고정 샘플의 시연으로 실시간 수집의 안정성이나 모든 상품의 요약 품질을 설명할 수는 없습니다. GUI가 있던 로컬 시연과 GUI 없는 Linux 배포의 조건 차이도 남았습니다.
+
+## 다음 작업에 남길 기준
+
+다음 통합 작업에서는 외부 입력을 고정했을 때 재현 가능한 경로와 실제 외부 시스템까지 필요한 경로를 먼저 나누려 합니다. API 모양과 화면이 연결됐는지에 더해, 새 스키마에서 저장·조회·사용자별 삭제가 이어지는지도 확인하는 기준입니다.
