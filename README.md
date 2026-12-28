@@ -23,3 +23,5 @@ Node >=22.12.0. npm install 후 npm run dev로 개발합니다.
 main에 push하면 기존 GitHub Actions가 타입 검사와 정적 빌드 후 GitHub Pages에 배포합니다. 배포 구조와 보안 설정은 유지했습니다. Mermaid 빌드에는 Chromium이 필요합니다.
 
 자세한 구조·분류 근거·검증 범위·추가 작성 항목·파일 권한에 따른 정리 제한은 [docs/PORTFOLIO-V3.md](docs/PORTFOLIO-V3.md)에 있습니다. 원문/미디어 출처는 [docs/CONTENT_SOURCES.md](docs/CONTENT_SOURCES.md)를 참고하세요.
+
+프로젝트 경험 복원용 인터뷰와 개인 회고 초안은 Git 추적에서 제외한 로컬 작업 문서로 관리합니다. 공개 본문에는 확인한 사실과 작성자가 공개한 회고를 구분해 반영합니다.

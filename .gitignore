@@ -5,3 +5,7 @@ dist/
 /error.png
 .env*
 !.env.example
+
+# Private interview and experience-reconstruction working notes.
+/docs/KUTODO-HANDOFF.md
+/docs/PROJECT-STORIES.md

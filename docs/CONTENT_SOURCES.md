@@ -135,6 +135,14 @@ KVCompact는 4-bit packed blocks/BF16 residual·타일 복원·Qwen2 adapter·�
 - 316 Flutter·23 Android 테스트는 통합 기준, 이후 홈 61건은 겹치는 별도 검사이며 합산하지 않습니다. S24 확인은 11월 28일 source `1995de4`·versionCode 9 기준입니다. 공개 v0.1.1(versionCode 10)의 빌드·서명·구성 확인을 전체 실기기 검증으로 확대하지 않습니다.
 - 기존 영어 문서는 과거 기록으로 보존하고 `notes.en: en/kutodo-current`로 최신 한·영 내용을 연결합니다. 사용자가 수정한 기존 썸네일은 교체하지 않았습니다.
 
+## 판단과 경험 중심 본문 보강 (2026-12-28)
+
+- 기존 한·영 상세의 구현·링크·검증 범위를 보존하고 상황, 선택의 비용과 다음 작업의 기준을 보강했습니다. 개발 당시의 개인적 의도와 현재 코드에서 설명할 수 있는 장단점을 동일하게 취급하지 않습니다.
+- ZZZ의 PROJECT_STRUCTURE.md·DECISION_LOG.md, parking의 README·MQTT 주제, ct의 README·기존 생성/registry 코드 근거, kuroom의 루트·web README·경계 테스트, convoary의 README·docs/SYNC.md, Kokchack의 project-definition.md, kutodo의 DB 비교·학기별 역할·가져오기 명세를 로컬에서 읽었습니다. Review Analyzer는 GitHub README를 API로 확인했습니다.
+- KUTODO는 기존 Flutter 앱을 유지하며 Kotlin 비교본의 일부 데이터 규칙을 가져온 기록을 연결했습니다. 최초 Flutter 선택 이유와 프레임워크 성능 우열은 추정하지 않습니다. Spool·KVCompact는 기존 systems-track의 단일 범위·모델 선택·검증 설계와 비용을 사용하며 구현 경험으로 바꾸지 않습니다.
+- 공개 본문의 회고는 다음 작업의 기준으로 정리한 초안입니다. 작성자의 당시 감정이나 이미 달성한 역량을 생성하지 않습니다. 실제 선택 주체·검토 대안·버전 이유 등 확인이 필요한 질문과 이력서 문장 후보는 Git 추적에서 제외한 로컬 작업 문서에 있습니다. 원본 앱·PDF를 수정하거나 새 앱 벤치마크를 실행하지 않았습니다.
+- 기존 project-notes/en의 OS 쓰기 제한은 유지돼 새 영어 본문 5개를 project-translations/en/*-story.md에 두고 notes.en으로 선택합니다. 프로젝트 metadata는 계속 projects 컬렉션 한 곳에서 관리합니다.
+
 ## 폴더·자산 정리 (2026-10-21)
 
 - 두 참고 이미지를 프로젝트별 reference.png로 이동했고 파일 내용은 유지했습니다.
