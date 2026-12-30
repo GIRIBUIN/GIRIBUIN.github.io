@@ -14,27 +14,39 @@ section: "work"
 order: 10
 trace: {"input":"환경 센서 + 웨어러블 데이터","decision":"수집과 저장의 책임 분리","output":"규칙 기반 수면 위험도 + 점수"}
 technologies: ["Node.js","Express","MySQL","MQTT","AWS"]
-oneLine: "침실 센서와 웨어러블 기록으로 수면 위험도와 점수를 보여주는 서비스"
-summary: "DB와 API를 설계하고 AWS 연동을 맡았습니다. 저장 순서와 관계없이 가장 최근 수면 점수를 표시하도록 수정했습니다."
-problem: "웨어러블이 과거 기록을 나중에 보내면 가장 큰 저장 ID가 가장 최근 수면을 가리키지 않았습니다."
-decision: "EC2에는 로그인과 화면을 유지하고 IoT Core와 Lambda로 센서 값을 받아 RDS에 저장했습니다. Express와 Lambda의 조회 기준은 수면 날짜순으로 통일했습니다."
-result: "실제 센서 값이 AWS를 거쳐 대시보드에 표시되는 과정을 시연했습니다. 과거 기록이 뒤늦게 도착해도 최근 수면 점수가 유지되도록 조회를 수정했습니다."
+oneLine: "침실 환경과 웨어러블 기록으로 수면 전 위험도와 기상 후 수면 점수를 보여주는 서비스"
+summary: "프로젝트를 제안하고 시스템 구조와 DB 설계를 맡았습니다. 기기별 측정값과 수면 기록을 사용자 ID로 연결했습니다."
+problem: "취침 전 환경과 다음 날 확인한 수면 기록을 같은 사용자에게 연결해야 했습니다. 과거 기록이 늦게 도착하면 화면에 표시되는 최신 점수도 바뀌었습니다."
+decision: "센서 값은 Lambda를 거쳐 RDS에 저장하고 대시보드는 EC2에 유지했습니다. 최신 점수는 저장 순서보다 수면 날짜를 먼저 비교해 선택했습니다."
+result: "실제 센서 값이 AWS를 거쳐 대시보드에 표시되는 과정을 시연했습니다. 이후 합성 데이터로 과거 기록이 늦게 들어와도 최근 점수가 유지되는지 확인했습니다."
 visual: {"url":"/images/projects/zzz/reference.png","alt":"ZZZ 초기 On-Premise 단계 대시보드 참고 화면","caption":"기존 포트폴리오 참고 화면 / On-Premise 단계"}
 links: {"demo":null,"source":"https://github.com/GIRIBUIN/zzz","release":null,"video":"https://youtu.be/eqvWtHHWINI","caseStudy":null}
 logo: "/images/projects/zzz/icon.png"
 thumbnail: "/images/projects/zzz/thumbnail.png"
 hidden: false
-translations: {"en":{"oneLine":"A dashboard that estimates sleep risk before bed and scores sleep in the morning using sensor and wearable data.","summary":"I designed the database and APIs, integrated AWS services and fixed a query that let late uploads replace the latest sleep score.","problem":"A wearable can upload an older night last, giving it the highest record ID.","decision":"I kept sign-in and the dashboard on EC2, routed sensor readings through IoT Core and Lambda to RDS, and ordered results by sleep date in both Express and Lambda.","result":"Our AWS demo showed live sensor readings. I fixed both queries to keep the latest score visible after late uploads.","visual":{"alt":"ZZZ dashboard from the early on-premise phase","caption":"Earlier on-premise reference screen"},"trace":{"input":"Room sensors + wearable data","decision":"Separate collection from storage","output":"Rule-based sleep risk + scores"}}}
-role: {"ko":"2026년 3~6월, 4인 팀에서 시스템과 DB를 설계하고 Express API와 대시보드를 개발했습니다. 팀원의 수집·점수 계산 모듈을 AWS 환경에 연결했습니다.","en":"In a team of four (Mar–Jun 2026), I designed the system and DB, built the Express APIs and dashboard, and integrated my teammates’ collectors and scoring modules on AWS."}
+translations: {"en":{"oneLine":"A dashboard that uses bedroom sensors and wearable data to estimate risk before bed and score sleep in the morning.","summary":"I proposed the project and took responsibility for the system architecture and database schema. We linked device readings and sleep records by user ID.","problem":"We needed to match bedtime conditions to the same person’s sleep records the next morning. An older night uploaded late could displace the latest score.","decision":"Lambda wrote sensor readings to RDS while the dashboard stayed on EC2. We selected the latest score by sleep date before considering insertion order.","result":"We demonstrated live sensor readings on the dashboard via AWS. A later check with synthetic data confirmed that a late upload no longer displaced the latest score.","visual":{"alt":"ZZZ dashboard from the early on-premise phase","caption":"Earlier on-premise reference screen"},"trace":{"input":"Room sensors + wearable data","decision":"Separate collection from storage","output":"Rule-based sleep risk + scores"}}}
+role: {"ko":"2026년 3~6월, 4인 팀에서 주제를 제안하고 시스템 구조와 DB 설계, Express API와 대시보드를 맡았습니다. Lambda 이전에는 일부 참여했습니다.","en":"I proposed the project and was responsible for the architecture, database schema, Express APIs and dashboard in a team of four (Mar–Jun 2026). I helped with part of the Lambda migration."}
 ---
 
-## 옮겨도 유지할 책임 경계
+## 잠들기 전에 알 수 있는 것은 무엇일까
 
-환경 센서와 웨어러블 기록을 수집해 수면 점수와 화면으로 연결하는 4인 팀 프로젝트였습니다. 로컬 구성에서는 수집·저장·계산·서비스를 모듈로 나눴습니다. 서버를 여러 개 운영하는 마이크로서비스가 아니라, 한 프로젝트 안에서 팀원이 맡은 코드를 연결하고 이후 실행 위치를 바꾸기 위한 경계였습니다.
+제가 접한 수면 서비스는 대부분 아침에 지난밤의 기록을 보여줬습니다. 잠들기 전 침실의 온도나 습도가 달라지면 그날 밤 수면에는 어떤 영향이 있을지 궁금했습니다. 그래서 센서로 측정한 환경을 취침 전에 확인하고, 다음 날 웨어러블의 수면 기록도 함께 볼 수 있는 서비스를 제안했습니다.
 
-## 기존 로그인과 화면을 유지한 AWS 이전
+팀원이 맡은 분석 모듈은 정해진 규칙에 따라 취침 전 환경과 활동량으로 위험도를, 기상 후 수면 기록으로 점수를 계산합니다. 언어 모델은 이미 계산한 위험도와 측정값을 받아 취침 전 조언을 작성합니다.
 
-로컬에서 수집·저장·계산·화면을 나눠 둔 덕분에 센서 전송 방식이 바뀌어도 웹 서버가 MQTT 메시지를 직접 처리할 필요가 없었습니다. SQLite에서 RDS MySQL로 옮기고, 기기별 측정값과 Google Health 계정의 수면 기록을 사용자 ID로 연결했습니다.
+## 사용자 구분과 DB 이전을 두 단계로 나눈 이유
+
+수업에서는 로컬에서 동작하는 시스템을 만든 뒤 AWS로 옮겨야 했습니다. 저는 네 명의 역할 분담과 클라우드 이전을 함께 고려해 한 프로젝트 안에서 수집·저장·처리·웹 서비스를 모듈로 나눴습니다. 설계를 구체화하는 데 AI를 활용했고, 제가 맡은 구현 코드도 대부분 AI로 작성했습니다.
+
+처음에는 한 사람의 데이터만 SQLite에 저장했습니다. 여러 사람의 기록을 다루려면 센서가 어느 사용자의 기기인지, 어떤 Google Health 계정과 연결되는지부터 구분해야 했습니다. 먼저 SQLite에서 [사용자와 기기의 관계](https://github.com/GIRIBUIN/zzz/commit/8220eba7726dc27a3053763343f51dab777c1f42)를 정리하고 사용자별로 조회하도록 바꾼 뒤 RDS로 옮겼습니다.
+
+이전 계획에서는 PostgreSQL의 고급 JSON 조회 기능을 쓸 일이 적어 기존 스키마와 쿼리의 변경 범위를 줄이는 데 우선순위를 뒀습니다. MySQL과 MariaDB로 후보를 좁혔고 실제로는 MySQL을 사용했습니다.
+
+[DB 연결 코드](https://github.com/GIRIBUIN/zzz/commit/d8b2076ad485fe2fb9935ded582862acdc037e45)는 서비스가 쓰던 `get`, `all`, `run` 호출 방식을 유지했습니다. 예를 들어 MySQL의 `insertId`를 기존 코드가 읽는 `lastID`로 전달했습니다. 다만 SQL 문법 차이는 남아 [두 하위 쿼리에 이름을 추가](https://github.com/GIRIBUIN/zzz/commit/f8f834978c7bbdd89ad32d39094b57ad611609d2)해야 했습니다.
+
+## AWS에서 결과 조회부터 옮긴 이유
+
+센서 데이터 저장은 메시지가 도착할 때마다 실행하면 되므로 Lambda에 맡겼습니다. 웹 API는 읽기 전용인 결과 조회부터 옮겼습니다. 기존 데이터를 바꾸지 않고 API Gateway와 Lambda를 거쳐 RDS의 기록이 대시보드에 표시되는지 확인할 수 있었기 때문입니다.
 
 ```mermaid
 flowchart TB
@@ -53,9 +65,7 @@ flowchart TB
   A -->|API 응답| W["EC2 · Express 대시보드"]
 ```
 
-취침 전에는 침실 환경과 활동량으로 위험도를 추정합니다. 기상 후에는 규칙으로 수면 점수를 계산하고, 팀원이 만든 설명 모듈이 생성형 AI로 그 결과를 풀이합니다.
-
-이전할 때 로그인과 화면은 EC2의 Express에 남기고 센서 수신과 조회 일부를 Lambda로 연결했습니다. 기존 웹 경로를 유지할 수 있었지만, Express와 Lambda에 나뉜 조회 규칙을 함께 관리해야 했습니다. 아래 날짜 정렬 수정도 두 경로 모두에 반영했습니다. AWS를 썼다는 사실과 수집·저장·조회가 같은 기준으로 연결됐는지는 별도로 확인할 문제였습니다.
+EC2에서 대시보드를 제공하는 Express에는 로그인과 결과 조회 코드도 남겼습니다. API Gateway에 연결할 수 없을 때 기존 코드로 요청을 처리할 수 있었지만, 조회 기준이 바뀌면 Express와 Lambda를 함께 고쳐야 했습니다.
 
 ## 늦게 저장한 과거 기록이 최신 점수를 밀어낸 이유
 
@@ -74,6 +84,6 @@ LIMIT 1
 
 ## 다음 작업에 남길 기준
 
-이 경험을 다음 설계의 기준으로 정리하면, 저장한 순서와 사용자가 말하는 시간의 의미를 먼저 구분하는 것입니다. 늦게 도착한 데이터, 같은 날짜의 여러 결과, 계산이 끝나지 않은 결과를 예시로 놓고 조회 규칙을 정할 수 있습니다.
+다음에는 ‘최신’이라는 요구를 받으면 늦게 도착한 기록과 아직 분석이 끝나지 않은 기록부터 예로 들어 보려 합니다. 오늘 점수와 어제 분석을 한 화면에 함께 표시해도 될지까지 정해야 조회 기준이 분명해집니다.
 
-구조를 나눌 때도 폴더 이름보다 어느 모듈이 어떤 값을 만들고, 누가 그 의미를 지켜야 하는지를 설명하려고 합니다. 현재 두 테이블의 최신 행을 각각 읽는 한계는 남아 있어, 서로 다른 날짜의 점수와 분석을 어떻게 표시할지가 후속 판단입니다.
+처음 궁금했던 환경과 수면의 관계는 여전히 남은 질문입니다. 규칙으로 위험도를 계산했지만, 그 값이 실제 수면 기록과 얼마나 일치하는지는 확인하지 못했습니다. 다시 진행한다면 같은 사용자의 취침 전 추정치와 다음 날 기록을 비교해 어떤 조건에서 예상과 결과가 달라지는지 살펴보고 싶습니다.
