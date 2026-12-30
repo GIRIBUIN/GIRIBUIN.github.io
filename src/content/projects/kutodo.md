@@ -18,25 +18,29 @@ logo: "/images/projects/kutodo/icon.png"
 thumbnail: "/images/projects/kutodo/thumbnail.png"
 technologies: ["Flutter","Dart","WebView","Drift / SQLite","HTML parsing","Kotlin"]
 oneLine: "eCampus 일정과 개인 할 일을 관리하는 Android 앱"
-summary: "학교 원본을 다시 가져와도 사용자 편집을 보존하도록 저장 경계를 나누고, DB 이관과 조회 경로를 개선했습니다."
+summary: "eCampus 가져오기와 로컬 DB를 맡았습니다. 사용자가 고친 과제 제목은 유지하고 학교에서 바꾼 마감일만 반영할 수 있습니다."
 role: {"ko":"2026년 3~12월, 3인 졸업 프로젝트에서 DB 재설계·이관과 eCampus 가져오기를 맡고 팀원의 홈·캘린더·위젯을 새 DB에 연결했습니다.","en":"On a three-person capstone team (March–December 2026), I redesigned and migrated the database, built eCampus imports and integrated my teammates’ home screen, calendar and widgets."}
-problem: "일정마다 태그와 학교 원본을 따로 읽었습니다. 학교의 비정상 응답은 과제 누락으로 처리돼 기존 일정까지 바뀔 수 있었습니다."
-decision: "일정 ID를 500개씩 묶어 관련 데이터를 읽었습니다. 가져오기는 미리보기와 저장을 나눠 사용자가 선택한 변경만 한 트랜잭션에 반영했습니다."
-result: "SELECT 2,001회 → 5회, 조회 시간 중앙값 78.6% 감소. Windows 인메모리 SQLite에서 합성 일정 1,000건을 조회한 v5와 v6의 비교입니다."
+problem: "학교에서 바꾼 내용과 사용자가 고친 내용을 구분해야 했습니다. 학교 목록에서 과제가 사라졌다는 이유만으로 완료 처리할 수도 없었습니다."
+decision: "이전 학교 원본과 새 원본을 비교해 미리보기에 표시하고, 사용자가 확인한 내용만 한 트랜잭션에 저장합니다."
+result: "제목과 마감일을 따로 선택하는 네 가지 경우에 개인 메모와 분류가 유지됐습니다. 두 번째 저장이 실패한 테스트에서는 두 과제 모두 미완료로 남았습니다."
 demo: {"type":"apk","url":null}
 links: {"demo":null,"source":"https://github.com/GIRIBUIN/KU_GRADUATION_PROJECT","release":"https://github.com/GIRIBUIN/KU_GRADUATION_PROJECT/releases/tag/v0.1.1","video":"https://youtu.be/w-3K3oa7_xM","caseStudy":"https://github.com/GIRIBUIN/KU_GRADUATION_PROJECT/blob/main/docs/README.md"}
-translations: {"en":{"oneLine":"An Android planner for eCampus coursework and personal tasks.","summary":"I separated source updates from user edits, redesigned and migrated the database, and improved the query path.","problem":"Each task triggered two more queries. Incomplete eCampus responses could also make assignments appear missing and change existing tasks.","decision":"I fetched related records in batches of 500 task IDs. A read-only import preview lets users select changes to apply in one transaction.","result":"SELECTs fell from 2,001 to 5 and median read time fell 78.6% (v5 to v6, 1,000 synthetic tasks, in-memory SQLite on Windows).","trace":{"input":"eCampus HTML + local tasks","decision":"Compare source fields before import","output":"Academic + personal task management"}}}
+translations: {"en":{"oneLine":"An Android planner for eCampus coursework and personal tasks.","summary":"I worked on imports and the local database. Students can accept a new deadline from eCampus and keep their own assignment title.","problem":"The app needed to distinguish school updates from personal edits. A missing assignment alone was also too little evidence to mark it complete.","decision":"The app compares successive school records in a read-only preview and saves the user’s confirmed choices in one transaction.","result":"All four combinations of title and deadline choices preserved notes, tags and list membership in tests. When the second of two updates failed, both assignments stayed active.","trace":{"input":"eCampus HTML + local tasks","decision":"Compare source fields before import","output":"Academic + personal task management"}}}
 ---
 
-## 학교 원본과 사용자 편집을 함께 지키기
+## 학교 원본과 내 일정을 따로 저장하는 이유
 
-Android와 iOS를 함께 지원하려는 목표로 Flutter를 사용한 3인 졸업 프로젝트였습니다. eCampus의 과제와 개인 할 일을 한 앱에서 다뤘고, 저는 가져오기·DB와 팀 UI의 연결을 맡았습니다. 다시 가져온 학교 원본 때문에 사용자의 메모와 분류가 바뀌지 않도록, 비교와 저장의 책임을 나누는 것이 주요 과제였습니다.
+사용자가 ‘과제 1’을 ‘DB 과제’로 고친 뒤 학교에서 마감일만 바꾼 경우, 앱에 보이는 제목을 학교 원본과 비교하면 제목도 변경된 것처럼 보입니다. KUTODO는 `sourceKey`로 같은 과제를 찾고 [지난번 학교 원본과 새 원본](https://github.com/GIRIBUIN/KU_GRADUATION_PROJECT/blob/main/lib/data/services/ecampus_sync_classifier.dart#L61-L85)을 비교합니다. 이 경우 미리보기에는 마감일 변경만 표시됩니다.
 
-학교 인증 정보를 별도 서버에서 관리하는 부담, 운영 비용과 졸업 후 유지보수, 학교 연동 제약과 개발 범위를 함께 고려했습니다. 우선 사용자가 기기에서 WebView로 로그인할 때 일정을 가져와 로컬에 저장하는 구조로 정리했습니다. 장기 자동 로그인을 유지하지 않고 다음 가져오기 때 다시 로그인하는 정책이라, 서버 운영 범위를 줄이는 대신 사용자의 수동 조작이 남습니다.
+사용자가 **기존 마감일 유지**를 선택해 저장해도 [비교용 원본은 갱신합니다](https://github.com/GIRIBUIN/KU_GRADUATION_PROJECT/blob/main/lib/data/services/ecampus_sync_apply_service.dart#L190-L232). 그래야 다음에 같은 변경을 다시 검토할 필요가 없습니다. 학교가 마감일을 한 번 더 바꾸면 그때 새 변경으로 표시됩니다.
 
-## 미리보기에서 기존 일정이 완료 처리되던 문제
+[제목과 마감일 선택을 조합한 네 가지 테스트](https://github.com/GIRIBUIN/KU_GRADUATION_PROJECT/blob/main/test/data/services/ecampus_review_v6_test.dart#L157-L183)는 사용자가 볼 값과 다음 비교에 쓸 원본을 각각 확인합니다. 어느 쪽을 선택해도 개인 메모·태그·목록은 유지됩니다.
 
-공개 API가 없어 WebView 로그인 세션으로 HTML을 읽습니다. 비정상 응답을 빈 목록으로 해석하면 기존 일정을 모두 누락으로 판단할 수 있었습니다. 이전에는 검토 단계에서도 누락된 일정의 완료 상태가 바뀌었습니다.
+## 목록에서 사라진 과제를 자동 완료하던 문제
+
+[5월 구현](https://github.com/GIRIBUIN/KU_GRADUATION_PROJECT/commit/a0429f52bf940a507a928c8c8273cff633204b7e)에서는 마감 전인 과제가 학교 목록에서 사라지면 미리보기 단계에서 완료로 처리했습니다. 목록만으로는 사용자가 제출했는지, 학교에서 과제를 삭제했는지 알 수 없었습니다. 앱이 예상과 다른 HTML을 빈 목록으로 읽어도 기존 과제가 완료되는 문제가 있었습니다.
+
+[10월 30일](https://github.com/GIRIBUIN/KU_GRADUATION_PROJECT/commit/d35b1c0d4e52295e14905c3d9579e7c996a62cb2)에는 미리보기를 읽기 전용으로 바꾸고, 사라진 과제도 사용자가 완료나 삭제를 선택하기 전까지 유지했습니다. [다음 날](https://github.com/GIRIBUIN/KU_GRADUATION_PROJECT/commit/55c7cc905dc546126d52c0467cb976f92fb504bd)에는 전체 목록을 읽었는지 확인하는 조건을 추가했습니다. 일부 페이지만 읽었다면 확인된 항목은 가져올 수 있지만 보이지 않는 과제는 누락 후보에 넣지 않습니다.
 
 ```mermaid
 flowchart TB
@@ -50,25 +54,29 @@ flowchart TB
   D -->|커밋 이후| W["알림 · 위젯 갱신"]
 ```
 
-수집·파싱 오류와 페이지 누락을 먼저 검사하고 학교 원본의 식별값과 필드를 비교합니다. 제목을 고쳐도 같은 과제를 찾을 수 있고, 다시 가져와도 개인 메모·태그·목록을 유지합니다. 누락된 항목은 기본적으로 남겨 둡니다.
+선택한 변경은 한 번에 저장하고 알림과 위젯은 저장이 끝난 뒤 갱신합니다. [저장 도중 두 번째 변경을 중단한 테스트](https://github.com/GIRIBUIN/KU_GRADUATION_PROJECT/blob/main/test/data/services/ecampus_review_v6_test.dart#L313-L369)에서는 첫 번째 변경도 취소됐고 가져오기 이력이나 알림 예약이 남지 않았습니다. 반대로 [저장 후 알림 예약만 실패한 테스트](https://github.com/GIRIBUIN/KU_GRADUATION_PROJECT/blob/main/test/data/services/ecampus_review_v6_test.dart#L220-L235)에서는 새 마감일이 유지됐습니다.
 
-[저장 실패 테스트](https://github.com/GIRIBUIN/KU_GRADUATION_PROJECT/blob/main/test/data/services/ecampus_review_v6_test.dart#L313-L369)에서는 일정 두 건을 완료 처리하면서 SQLite 트리거로 두 번째 변경을 중단시켰습니다. 두 건 모두 미완료 상태로 남았고 가져오기 이력과 알림 예약도 생기지 않았습니다. 알림과 위젯 갱신은 커밋 뒤에 실행합니다.
+## 일정을 가져올 때마다 로그인하는 이유
+
+졸업 후에도 팀이 학교 계정과 인증 정보를 관리하는 서버를 계속 운영할 수 있을지 고민했습니다. 학교 연동 제약, 서버 운영 비용과 세 명이 유지할 수 있는 범위를 함께 고려했습니다.
+
+5월에는 사용자 동의를 받아 [앱을 열 때 한 번 자동으로 가져오는 방식](https://github.com/GIRIBUIN/KU_GRADUATION_PROJECT/commit/994e2adf6ea80025996f26523f49cd05c90d20e6)도 검토했습니다. 최종 앱에서는 사용자가 기기에서 WebView로 로그인합니다. 공개 API가 없어 로그인 세션으로 학교의 HTML을 읽고 선택한 일정은 기기에 저장합니다. 가져오기가 끝나면 세션을 정리하므로 다음에 변경 사항을 확인하려면 다시 로그인해야 합니다.
 
 ## Kotlin 실험에서 Flutter 개선으로
 
-Kotlin을 살펴본 개인적인 계기는 AI를 활용하며 복잡해진 코드를 다시 이해하고 싶었고, 네이티브 Android 개발에도 관심이 있었기 때문입니다. 당시 iOS 테스트가 불편했던 점도 일부 영향을 줬습니다.
+처음에는 Android와 iOS를 함께 지원하려고 Flutter를 선택했습니다. AI를 활용하면서 복잡해진 코드를 다시 이해하고 싶었고 네이티브 Android 개발에도 관심이 생겨 Kotlin을 검토했습니다. 당시 iOS 테스트가 불편했던 점도 영향을 줬습니다.
 
-[당시 DB 비교 기록](https://github.com/GIRIBUIN/KU_GRADUATION_PROJECT/blob/main/docs/specifications/DB%20재설계%20비교와%20적용안.md)에서 확인되는 방향은 Flutter를 유지하고 Kotlin 개발본의 DB·가져오기 규칙을 참고하는 것이었습니다. 원본 분리·읽기 전용 미리보기·선택 항목의 transaction 저장을 적용하면서, 우선순위·휴지통과 기존 ID는 보존했습니다. 적용 과정에서는 DB 이관뿐 아니라 기존 화면·위젯과의 호환도 맞춰야 했습니다.
-
-기존 기능을 다시 구현하는 비용도 생각했지만, 그것이 당시 Flutter 유지의 결정적 이유였는지는 기억이 확실하지 않습니다. 코드 이해와 네이티브 개발에 대한 개인적 관심, 기록에 남은 데이터 규칙의 비교·적용을 구분해 설명하려 합니다.
+[두 개발본을 비교한 기록](https://github.com/GIRIBUIN/KU_GRADUATION_PROJECT/blob/main/docs/specifications/DB%20재설계%20비교와%20적용안.md)을 보면 Flutter 앱에 Kotlin 개발본의 원본 분리, 읽기 전용 미리보기, 선택 항목 일괄 저장 방식을 적용했습니다. 기존 앱에서 쓰던 일정 ID와 우선순위, 휴지통 상태는 보존해야 했습니다.
 
 ## DB 이관과 위젯 호환성
 
-v6에서는 폴더가 목록을 묶는 동시에 할 일도 직접 담았습니다. v7에서는 각 할 일이 목록 하나에 속하도록 기존 폴더를 같은 ID의 목록으로 옮기고, 소속이 없던 항목은 미지정 목록에 넣었습니다. 기존 완료·휴지통 상태와 학교 원본 연결을 유지하고 팀원의 위젯도 새 목록 기준으로 읽도록 맞췄습니다. 아래 성능 비교는 이 이관 이전의 결과입니다.
+v6에서는 폴더가 목록을 묶는 동시에 할 일도 직접 담았습니다. v7에서는 각 할 일이 목록 하나에 속하도록 기존 폴더를 같은 ID의 목록으로 옮기고, 소속이 없던 항목은 미지정 목록에 넣었습니다. 완료·휴지통 상태와 학교 원본 연결은 유지했습니다.
+
+저는 팀원이 만든 오늘·주간 위젯이 새 목록 구조를 읽도록 연결했습니다. 예를 들어 ‘운영체제’ 목록에 속한 일정을 미지정으로 옮기면 ‘과제’ 태그는 남아도 위젯의 목록명은 사라져야 합니다. [두 위젯의 표시 데이터 테스트](https://github.com/GIRIBUIN/KU_GRADUATION_PROJECT/blob/main/test/data/services/widget_list_snapshot_test.dart#L35-L116)에서 목록 이름과 색상을 변경하고 일정을 옮겼을 때 이 동작을 확인합니다.
 
 ## 일정 1,000건을 SELECT 5회로 읽는 방법
 
-목록을 한 번 읽은 뒤 일정마다 태그와 학교 원본을 따로 조회했습니다. 이 N+1 구조에서는 일정이 하나 늘 때마다 SELECT가 두 번 늘어납니다.
+이 측정은 v7 이관 전의 v5와 v6을 비교한 결과입니다. v5는 목록을 한 번 읽은 뒤 일정마다 태그와 학교 원본을 따로 조회했습니다. 이 N+1 구조에서는 일정이 하나 늘 때마다 SELECT가 두 번 늘어납니다.
 
 [조회 코드](https://github.com/GIRIBUIN/KU_GRADUATION_PROJECT/blob/main/lib/data/repositories/drift_task_repository.dart#L86-L104)에서 일정 ID를 500개씩 묶고 각 묶음의 태그와 원본을 한 번씩 읽어 메모리에서 연결했습니다. 1,000건이면 목록 1회에 두 묶음 각각 2회가 더해집니다.
 
@@ -83,12 +91,12 @@ Windows의 Drift 인메모리 SQLite에 활성 상태의 합성 개인 일정 1,
 
 ## 실기기에서 확인한 범위
 
-2026년 11월 28일 통합 빌드로 Galaxy S24에서 로그인부터 선택 반영까지 확인했습니다. 기존 8건을 유지하고 신규 2건을 과목 목록에 추가했으며 DB 무결성 검사도 통과했습니다. 이후 배포한 v0.1.1 APK의 전체 실기기 회귀 검사는 남아 있습니다.
+2026년 11월 28일 통합 빌드로 Galaxy S24에서 로그인부터 선택 반영까지 확인했습니다. 기존 8건을 유지하고 신규 2건을 과목 목록에 추가했으며 DB 무결성 검사도 통과했습니다. 이후 배포한 v0.1.1 APK의 전체 실기기 회귀 검사는 남아 있습니다. 특히 절전 상태에서도 실제 알림이 제때 도착하는지, 위젯이 오랜 시간 최신 일정을 유지하는지까지는 확인하지 못했습니다.
 
 ## 다음 작업에 남길 기준
 
-AI와 대화하며 설계를 구체화했지만, 코드가 복잡해지면서 서비스가 더 커져도 전체 구조와 동작을 제가 설명할 수 있을지 걱정됐습니다. 문서화를 중요하게 생각한 가장 큰 이유는 제 스스로 프로젝트 전체 흐름을 이해하기 위해서였습니다. 요구사항과 데이터 구조, 변경 이유를 정리하는 과정에서 기본기와 기술의 동작 원리에 더 관심을 갖게 됐습니다.
+AI와 대화하며 설계를 구체화할수록 서비스가 커져도 제가 그 동작을 설명할 수 있을지 걱정됐습니다. 요구사항과 데이터 구조, 변경 이유를 기록한 가장 큰 이유는 제 스스로 프로젝트 전체 흐름을 이해하기 위해서였습니다.
 
-돌아보면 실제 배포 환경에서 성능을 확인하는 관점은 부족했습니다. DB 조회 측정만으로 실제 기기의 디스크에서 데이터를 읽고 화면에 표시하기까지 사용자가 얼마나 기다리는지는 알 수 없습니다. 당시 그 구간을 측정한 것은 아니므로, 앞으로는 사용자가 기다리는 구간과 제가 측정한 구간이 일치하는지부터 살펴보려 합니다.
+이 경험에서 다음 설계에 가져가고 싶은 기준은 사용자가 내린 선택이 다음 실행에도 유지되는지 확인하는 것입니다. 기존 마감일을 유지한 사용자에게 같은 변경을 다시 제안한다면, 화면에 보이는 값만 확인해서는 그 문제를 찾기 어렵습니다.
 
-AI와 함께 설계하더라도 입력부터 저장·표시까지의 흐름과 실패 뒤 남는 상태를 제 언어로 설명하고, 확인한 범위를 직접 판단하는 것이 이 경험에서 다음 작업으로 가져갈 기준입니다.
+성능도 마찬가지입니다. 당시 측정한 DB 조회 시간만으로는 실제 사용자가 얼마나 기다리는지 알 수 없습니다. 다음에는 기기에서 일정을 읽기 시작할 때부터 화면에 표시될 때까지 측정하고 싶습니다.
