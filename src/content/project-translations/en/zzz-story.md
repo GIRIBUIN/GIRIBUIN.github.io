@@ -56,4 +56,4 @@ The class demo covered the path from a physical sensor to a remotely accessed da
 
 The next time a requirement says “latest,” I’ll start with a late upload and an analysis that hasn’t finished. Should today’s score appear alongside yesterday’s analysis? The answer determines how the query should work.
 
-My original question about bedroom conditions and sleep remains open. We calculated a risk score but never checked how closely it matched the sleep records. I’d compare each person’s bedtime estimate with their record the next morning to see when the two diverge.
+I wish I’d tried designing a model myself. My original question about bedroom conditions and sleep remains open. We calculated a risk score but never checked how closely it matched the sleep records. I’d compare each person’s bedtime estimate with their record the next morning to see when the two diverge.

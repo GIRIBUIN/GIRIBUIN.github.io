@@ -1,12 +1,16 @@
-## Turning repeated setup into a tool I use
+## Starting a solution with just a problem ID
 
-I combined problem directories, language templates and editor launch into one CLI. Because I used it for my own practice, preserving existing solutions and settings on repeat runs mattered alongside creating new files. Compiled Go releases let users run it without installing Go or cloning the repository.
+Every time I practiced for a coding test, I created a directory, prepared the starter code and opened my workspace in VS Code. I wanted to start with one command, `ct <problem ID>`. On the first run, ct saves the platform, language and workspace path I use most.
 
-## One command to start or resume a solution
+With the defaults, `ct 71A` creates and opens `main.cpp` in the Codeforces folder for problem 71A. To try the same problem in Python, I run `ct 71A -l py`. It creates `main.py` alongside my C++ file and [leaves the default language unchanged](https://github.com/GIRIBUIN/ct/blob/main/internal/command/command_test.go#L105-L147). Running `ct 71A` again takes me back to my C++ solution.
 
-`ct 71A` creates a problem directory and opens the solution in VS Code. If the CLI checked for a file before creating it, another process could create it between those steps.
+Even within C++, the starting point depends on the platform. The Codeforces template calls `solve()` from `main()`. The Programmers template provides a `solution()` function for submission. [Tests across two platforms and four languages](https://github.com/GIRIBUIN/ct/blob/main/internal/command/command_test.go#L46-L103) edit a solution, add a notes file and check that a second run preserves both files.
 
-The [file creation function](https://github.com/GIRIBUIN/ct/blob/main/internal/command/create.go#L20-L48) asks the filesystem to check and create in one operation.
+## Keeping the solution when the editor fails
+
+If VS Code fails to launch after ct creates a file, the command reports an error and [leaves the file in place](https://github.com/GIRIBUIN/ct/blob/main/internal/command/command_test.go#L149-L162). I can fix the editor configuration and run the same command to open the existing file.
+
+Checking whether a path exists before writing would give another process time to create the file between those steps. The [creation function](https://github.com/GIRIBUIN/ct/blob/main/internal/command/create.go#L20-L48) asks the filesystem to check and create in one operation.
 
 ```go
 file, err := os.OpenFile(
@@ -16,27 +20,30 @@ file, err := os.OpenFile(
 )
 ```
 
-If the path exists, ct verifies that it is a regular file and skips the write. An [editor failure test](https://github.com/GIRIBUIN/ct/blob/main/internal/command/command_test.go#L149) checks that the new solution survives a failed launch. Exclusive creation prevents competing writes, though a crash during the initial write can leave a partial file.
+If a regular file already exists, ct skips the template write. This protects the creation step. A crash during the initial write can still leave a partial file.
 
-## Protecting edits to an existing configuration
+## Keeping a newly registered language
 
-Configuration changes require replacing an existing file. [After acquiring a lock](https://github.com/GIRIBUIN/ct/blob/main/internal/registry/storage.go#L103-L187), ct compares the file with the bytes read at startup. It rejects a stale update. Otherwise, it writes a temporary file and renames it into place.
+As I used ct, I added support for registering platforms and languages beyond the built-in C++, Python, Java and Rust templates. For example, in a [test that registers Baekjoon and Kotlin](https://github.com/GIRIBUIN/ct/blob/main/internal/command/registry_test.go#L115-L146), `ct 1000 -p boj -l kt` opens `baekjoon/1000/Main.kt`.
 
-A [registry test](https://github.com/GIRIBUIN/ct/blob/main/internal/registry/registry_test.go#L107-L140) adds Kotlin, then tries to save an older copy. It checks that the write fails and the file remains byte-for-byte identical.
+Registering a language requires updating an existing file, `registry.json`. If two commands read the same file and one adds Kotlin, the other could erase that addition by saving its older copy.
 
-Solution creation must preserve an existing path; configuration editing must replace existing content. These require different safeguards: exclusive creation for one, and a lock, stale-content check and replacement for the other. Rejecting a conflict instead of silently merging it leaves the user responsible for reloading the latest configuration.
+[After acquiring a lock](https://github.com/GIRIBUIN/ct/blob/main/internal/registry/storage.go#L103-L187), ct compares the file with the bytes it originally read. If they match, it writes a temporary file and renames it into place. Otherwise, it rejects the write and the user has to retry with the latest settings. A [conflict test](https://github.com/GIRIBUIN/ct/blob/main/internal/registry/registry_test.go#L107-L140) checks that the file containing Kotlin remains byte-for-byte intact after a stale save attempt.
 
-I installed and used ct on Windows during development. An AI tool later ran additional experiments with simultaneous file creation and conflicting configuration updates.
+## Checking the environment before installing tools
 
-## Why Windows rejected the first language name
+Opening a file doesn’t tell me whether the compiler or VS Code extensions are ready. `ct doctor` checks the environment. `ct setup --dry-run` previews the work. [The setup command shows the plan and asks for approval](https://github.com/GIRIBUIN/ct/blob/main/internal/command/setup_test.go#L47-L95) before installing anything.
 
-A PowerShell test prepended a UTF-8 byte order mark to standard input, so the first language name no longer matched the registry. I [changed the input writer](https://github.com/GIRIBUIN/ct/commit/ca5135bfcf99c446974c0de965a56d69c537bed1) to omit the BOM and added a regression check on the bytes the process received.
+If the extension lookup fails, ct can’t tell which extensions are installed. It [leaves those extensions out of the plan](https://github.com/GIRIBUIN/ct/blob/main/internal/installer/installer_test.go#L55-L96). The user has to resolve the lookup failure, but ct won’t reinstall an extension that might already be present.
 
-GitHub Actions checks Windows input handling. I released v0.3.1 with checksums and three binaries for Windows x64, Linux x64 and Linux ARM64.
+## Why only the first input failed on Windows
 
+A PowerShell test prepended a UTF-8 byte order mark to standard input, so the first language name no longer matched the registry. I [changed the input writer](https://github.com/GIRIBUIN/ct/commit/ca5135bfcf99c446974c0de965a56d69c537bed1) to omit the BOM. The Windows regression test in GitHub Actions reads the received bytes and checks that the first input is exactly `kotlin`.
+
+I installed and used ct on Windows. I addressed friction in my own workflow, but I didn’t check whether others ran into the same issues or measure time saved. Automated tests used a stand-in for the editor to check the paths passed to it and simulate launch failures. An AI tool later ran additional experiments with simultaneous file creation and conflicting registry updates.
+
+I published Windows x64, Linux x64 and Linux ARM64 binaries with checksums in [v0.3.1](https://github.com/GIRIBUIN/ct/releases/tag/v0.3.1). They run without a Go installation or a clone of the repository.
 
 ## Criteria to carry forward
 
-I would give file creation, configuration changes and editor launch their own failure contracts: what should remain, and whether retrying is safe. Tests can then check those preservation conditions.
-
-When behavior differs across platforms, I would inspect the bytes and process environment as well as the visible input. My Windows use and the additional concurrency experiments later run by an AI tool remain distinct evidence.
+What a repeat run should do depends on the operation. Opening a solution again should preserve my work. Saving settings again should first check for intervening edits. For my next tool, I’d test the first run and a retry immediately after a failure.
