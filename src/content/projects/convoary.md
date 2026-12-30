@@ -26,24 +26,24 @@ hidden: false
 translations: {"en":{"oneLine":"A browser extension for organizing ChatGPT conversations into searchable folders.","summary":"I built the explorer and local storage layer, then added revision checks to keep Dropbox sync from overwriting edits on another device.","problem":"An old copy of a workspace on one device could overwrite titles and folders edited elsewhere.","decision":"The extension saves locally first. An upload can replace a Dropbox file only if its revision still matches the one last read.","result":"I published Chromium and Firefox builds as ZIP files in v0.1.0-alpha.2. Temporary installs in Firefox and Zen expire when the browser restarts."}}
 ---
 
-## 원본 대화를 건드리지 않는 탐색기
+## 다시 찾고 싶은 대화만 내 방식으로 정리하기
 
-대화가 늘어날수록 주제별로 다시 찾고 정리하기 어려워 개인 프로젝트로 만들었습니다. 대화 본문 자체보다 제목·링크와 폴더 관계를 다룹니다. 정리를 위해 원본 서비스의 대화를 바꾸지 않고 확장 프로그램 안의 상태만 바꾸는 경계를 뒀습니다.
+ChatGPT 대화가 쌓이면서 같은 주제의 대화를 한 폴더에 모아 두고 싶었습니다. 별도 탐색기에서 여러 대화를 선택해 폴더로 옮기고, 기억하기 쉬운 제목을 붙여 검색할 수 있게 했습니다.
 
-화면에 보이는 ChatGPT 사이드바와 열린 탭에서 제목과 링크를 가져옵니다. 폴더를 옮기거나 제목을 바꿔도 변경 내용은 확장 프로그램에만 저장됩니다. 화면 구조에 의존해 보이지 않는 대화는 빠질 수 있습니다.
+여기서 필요한 정보는 제목과 원본으로 돌아갈 링크였습니다. 화면에 보이는 사이드바와 열린 탭에서 이 두 가지를 가져옵니다. 폴더와 새 제목은 브라우저에만 저장하므로 ChatGPT의 원본은 그대로 남습니다. 다만 화면에 나타나지 않은 대화는 가져오기에서 빠질 수 있습니다.
 
-로컬 저장을 기본으로 두어 Dropbox 연결이 없어도 정리 기능을 사용할 수 있습니다. 서버 계정과 동기화를 필수로 운영하지 않아도 되는 대신, 기기 사이의 복사본과 백업·충돌을 확장 프로그램에서 다뤄야 합니다.
+## 한 기기에서 제목을 바꾸는 사이 다른 기기에서 폴더를 옮겼다면
 
-## 두 기기가 같은 파일을 수정했다면
+Dropbox 연결은 선택 사항입니다. 두 기기가 같은 파일에서 출발해 각자 수정하면, 나중에 올린 파일에도 다른 기기의 변경은 빠져 있을 수 있습니다. 업로드 시각만으로 어느 쪽을 남길지 정할 수 없는 경우입니다.
 
-Dropbox를 연결하면 정리 정보와 테마 등을 기기에서 암호화해 올립니다. 대화 본문과 복호화 키는 전송 대상에서 제외했습니다. 다른 기기에서는 같은 키를 입력해야 하며 키를 잃어버리면 Dropbox에서 복구할 수 없습니다.
+마지막으로 읽은 Dropbox 파일의 버전이 그대로일 때만 덮어쓰도록 했습니다. 양쪽이 모두 바뀌면 자동 병합하지 않고 사용자가 남길 쪽을 고릅니다. 원격 데이터를 적용하기 전에는 구조를 검사하고 로컬 사본을 백업합니다. 덮어쓰기는 막아도 양쪽의 편집을 모두 살리려면 사용자가 직접 조정해야 합니다.
 
-원격 파일의 버전이 바뀌면 덮어쓰기를 중단합니다. 양쪽 모두 바뀌었다면 사용자가 선택하고, 원격 데이터를 적용하기 전에는 구조를 검사하고 로컬 백업을 남깁니다.
+## 복원할 수 있는 범위
 
-무조건 마지막 업로드를 채택하면 오래된 기기의 편집이 다른 기기의 변경을 지울 수 있습니다. revision 조건으로 덮어쓰기를 거절하는 쪽을 택했지만, 자동 병합을 제공하는 것은 아니라 사용자의 선택이 필요한 경우가 남습니다. 복호화 키를 클라우드에 두지 않는 선택도 다른 기기에 키를 전달하고 별도로 보관해야 하는 비용을 동반합니다.
+폴더·제목·테마는 기기에서 암호화해 올리고 대화 본문과 복호화 키는 올리지 않습니다. 다른 기기에서도 같은 키가 필요합니다. 파일이 Dropbox에 남아 있어도 키를 잃으면 복구할 수 없습니다.
 
-[모의 Dropbox 테스트](https://github.com/GIRIBUIN/convoary/blob/main/tests/dropbox.test.ts)는 첫 업로드 때 이미 파일이 있거나 내려받는 사이 버전이 바뀌는 상황을 다룹니다. 실제 계정 간 동기화는 별도 확인이 필요합니다. 현재 요청 권한은 Full Dropbox이며 전용 파일만 사용하는 제한은 확장 코드에서 적용합니다.
+[모의 Dropbox 테스트](https://github.com/GIRIBUIN/convoary/blob/main/tests/dropbox.test.ts)에서는 첫 업로드 때 이미 파일이 있는 경우와 내려받는 도중 버전이 바뀌는 경우를 확인했습니다. 실제 계정으로 두 기기에서 동시에 편집하고 복원하는 과정은 별도로 검증해야 합니다.
 
 ## 다음 작업에 남길 기준
 
-로컬 우선 저장도 데이터 충돌의 책임을 없애지는 않는다는 점을 다음 설계의 기준으로 삼으려 합니다. 정상적인 업로드뿐 아니라 오래된 복사본·중간 편집·잘못된 키·복원 실패 때 어느 데이터를 보존할지부터 정해야 합니다. 코드에서 제한한 범위와 서비스가 실제로 부여한 권한도 구분해 설명해야 합니다.
+동기화 기능을 다시 만든다면 두 기기의 내용을 다르게 편집한 뒤 복원까지 먼저 확인하려 합니다. 권한 범위도 줄이고 싶습니다. 지금은 확장 코드가 전용 파일만 다루지만 사용자에게는 Dropbox 전체 접근 권한을 요청합니다.

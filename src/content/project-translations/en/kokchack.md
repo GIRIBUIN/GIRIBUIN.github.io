@@ -1,24 +1,19 @@
-## Translating a store workflow into data rules
+## Checking stock and placing orders follow different paths
 
-The starting point was my family’s ordering workflow. Storage locations, supplier orders and historical item details served different purposes. The implemented Baljucall prototype and the proposed Kokchack service remain distinct stages.
+At my father’s store, stock checks follow the physical layout. Orders regroup those items by supplier. I translated that workflow into screens and data rules for Baljucall, a Flutter app, and reviewed, adapted and integrated AI-generated code.
 
-## What Baljucall preserved at order time
+A past order should still show the original names and prices after the catalog changes. I copied item and supplier details into each order in the store’s SQLite database. This duplicates information across orders but preserves what was on each one.
 
-I built the prototype around my family’s store. Inventory was organized by storage location and orders by supplier. Each store had its own SQLite database. An order kept a snapshot of item and supplier details, so later catalog edits left the original order intact.
+## What the build left unanswered
 
-Keeping an order-time snapshot preserves history when catalog values change, at the cost of duplicated data and rules about when to read current versus historical values.
+I built a debug APK, but the full test suite did not pass. I never installed it on a device and tried it in the store. I especially wanted to check which records should survive when the owner changes an employee’s request before placing an order.
 
-The debug APK built successfully. The full test suite did not pass, and the prototype never reached device installation, store use or public distribution.
+## Rethinking orders and payments in Kokchack
 
-## Payment rules still under review for Kokchack
+In the new design, staff would request items on Android. The owner would review orders by supplier on Android or the web, send them through an existing messaging app and record payments made outside the service.
 
-The plan lets staff request items on Android and owners manage orders and ledgers on Android and the web. Users would send supplier messages through an external app. How to allocate prepayments across orders remains open.
-
-
-Supplier messaging and payment execution would stay outside the service; it would prepare order text and record payment facts. This reduces integration scope but leaves reconciliation with real messages and payments to check.
+A store can pay an advance before it knows the final order total. Recording a second payment when the advance is applied would count the same money twice. The design records the original payment once and links allocations to confirmed orders. Subtracting allocations and refunds from the payment gives the unallocated balance.
 
 ## Criteria to carry forward
 
-The prototype never reached store use. Screens alone did not establish a validated workflow. For the next iteration I would check examples distinguishing requests, orders, deliveries and payments, including cancellation and immutable history.
-
-For AI-assisted implementation, the useful criterion is which rules I can explain and verify, rather than how much code was generated. Kokchack’s new technology choices and prepayment allocation remain plans, not implemented experience.
+Kokchack is still in design. Handling an opening balance with no traceable payment and handling a partial cancellation remain open questions. I’d walk through one order with the store owner, from the first request through a correction, and check what should change and what must remain on record.

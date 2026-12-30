@@ -1,24 +1,21 @@
-## A workspace around the source conversation
+## Organizing conversations without changing the originals
 
-I built the extension to organize a growing set of conversations by topic. It manages titles, links and folder relationships rather than conversation bodies. Organization edits stay inside the extension instead of modifying the original service.
+As my ChatGPT history grew, I wanted to group related conversations. I built a separate explorer window where I could select several chats, move them into folders and search by titles I gave them.
 
-## Organizing chats without changing the originals
+I needed the title and a link back to each conversation. The extension reads both from the visible sidebar and open tabs. Folders and renamed titles live in the browser, leaving the original chats intact. This also means an import can miss chats outside the visible list.
 
-The extension reads titles and links from the visible ChatGPT sidebar and open tabs. Renaming a chat or moving it to a folder affects only the extension. Imports depend on the page layout and can miss conversations outside the visible list.
+## What if I rename a chat on one device and move it on another?
 
-Local storage keeps organization usable without a Dropbox connection or a required sync account. It also leaves replica conflicts, backups and recovery to the extension rather than removing that responsibility.
+Dropbox sync is optional. If two devices start from the same file and edit it independently, the last upload could erase the other device’s work.
 
-## When two devices edit the same workspace
+I made each overwrite conditional on the Dropbox revision still matching the one last read. When both copies have changed, the user chooses which to keep. Before applying remote data, the extension validates the structure and backs up the local copy. Keeping both edits still takes manual work because there is no automatic merge.
 
-With Dropbox enabled, the extension encrypts workspace metadata and themes on the device. Chat bodies and the decryption key stay out of the upload. A second device needs the same key, which Dropbox cannot recover.
+## What a backup can recover
 
-An unexpected remote revision stops the overwrite. If both copies changed, the user chooses which to keep. Before applying remote data, the extension validates its structure and backs up the local copy.
+The extension encrypts folders, titles and themes on the device. Conversation bodies and the decryption key stay out of the upload. A second device needs the same key. Losing it makes the backup unreadable even if the file survives.
 
-[Mock Dropbox tests](https://github.com/GIRIBUIN/convoary/blob/main/tests/dropbox.test.ts) cover an existing file on first upload and a revision change during download. Live cross-device sync needs a separate check. The extension requests Full Dropbox access and limits itself to the sync file in application code.
-
-
-Accepting the last upload unconditionally could erase another device’s edits. Revision preconditions reject stale writes, but do not automatically merge conflicting workspaces; the user may still need to choose. Keeping the decryption key out of cloud storage also requires separate key transfer and safekeeping.
+[Mock Dropbox tests](https://github.com/GIRIBUIN/convoary/blob/main/tests/dropbox.test.ts) cover an existing file on first upload and a revision change during download. Concurrent edits and recovery across two devices with a live account still need a separate check.
 
 ## Criteria to carry forward
 
-Local-first storage still needs an explicit conflict policy. I would define which copy survives stale revisions, intervening edits, wrong keys and failed restores before optimizing successful uploads. Application-enforced restrictions also need to be distinguished from the permissions actually granted by the provider.
+I’d start the next sync feature with different edits on two devices and follow them all the way through recovery. I’d also narrow the permission request. The code uses a dedicated file, but users currently grant Full Dropbox access.
