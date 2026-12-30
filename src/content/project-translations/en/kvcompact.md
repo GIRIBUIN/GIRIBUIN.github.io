@@ -1,12 +1,12 @@
-## Compressing older tokens and keeping recent ones in BF16
+## What if reading a smaller cache expands it again?
 
-The experiment asks what memory token generation actually reads and materializes, beyond the stored byte count. Implementation error, quantization error and reconstruction cost should not be collapsed into one outcome.
+A language model reads cached keys and values (KV) from earlier tokens to generate the next one. Even with 4-bit storage, reconstructing the full cache into a higher-precision buffer at every step could consume much of the expected memory and bandwidth savings.
 
-A language model reuses the keys and values of earlier tokens to calculate the next token. Longer contexts increase the amount of data to read.
+My first step would be to trace when and how much the baseline actually reconstructs. Then I’d compare two ways of reading identical compressed bytes.
 
-The design seals full blocks in a 4-bit format and keeps recent tokens in BF16. It draws on [KIVI](https://proceedings.mlr.press/v235/liu24bz.html) for the choice of quantization axes. The attention kernel would reconstruct small tiles as it consumes them.
+## Fix the storage format and vary how much is read
 
-The recent BF16 region uses resident memory in exchange for different quality and update behavior. Tile reconstruction also adds unpacking, metadata reads and kernel work; it is not assumed to beat full reconstruction in every condition.
+Drawing on [KIVI](https://proceedings.mlr.press/v235/liu24bz.html), the design uses different quantization axes for keys and values. Full historical blocks stay packed at 4 bits while recent tokens remain in BF16. A tiled implementation would unpack only the portion needed for the current attention calculation.
 
 ```mermaid
 flowchart TB
@@ -21,18 +21,17 @@ flowchart TB
   D --> O["Generation + memory/latency records"]
 ```
 
-## Separating compression error from read cost
-
 | Comparison | Question |
 | --- | --- |
-| BF16 reference vs. full reconstruction | How much does compression affect output quality? |
-| Full vs. partial reconstruction of the same 4-bit data | Do peak memory and per-token latency fall once unpacking costs are included? |
+| Original BF16 vs. full reconstruction from 4 bits | How much does quantization change output quality? |
+| Full vs. tiled reconstruction of the same 4-bit data | Do peak memory and latency per token drop after accounting for unpacking and metadata reads? |
 
-I plan to measure prompt processing and token generation separately. If the baseline model cannot fit on a 12 GB GPU, a run with CPU offloading would need a separate comparison. Kernel implementation and GPU measurements are still pending.
+The first comparison gives me a reference for distinguishing quantization error from a problem in the tiled implementation. I’d also measure prompt processing separately from single-token generation.
 
+## The weights may already exceed the available memory
 
-The planned reference is Qwen2.5-7B-Instruct with BF16 weights. The design document selects one explicit dense GQA model to control correctness and execution paths, not because it is the newest model. Establishing a valid comparison under that fixed condition comes before generalizing across models.
+I chose Qwen2.5-7B-Instruct for its clear grouped-query attention structure and to hold the model and weights constant. My planning estimate for the BF16 weights alone is about 14.2 GiB. Even a smaller cache is unlikely to make the full weights fit on my 12 GB RTX 4070. This is a capacity estimate. I haven’t measured a model load.
 
 ## Criteria set before implementation
 
-I would choose comparisons that can explain a difference: changing how identical packed bytes are read and comparing different engines answer different questions. What exists now is an experiment design, with kernel implementation and measured speedups still to establish.
+I’d first establish what can run locally. Offloading weights to the CPU changes transfer costs. If the original setup won’t fit, I’d run all comparisons on the same larger GPU. The project is still at the experiment design stage, with kernel implementation and GPU measurements pending.
