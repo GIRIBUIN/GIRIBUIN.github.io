@@ -1,10 +1,12 @@
-## Occupancy and device health are different signals
+## Is the car still parked, or has the sensor gone quiet?
 
-Three Raspberry Pis split sensing, gate control and the central service in this class project. My work connected messages, persistence, the dashboard and diagnostics rather than the individual sensor drivers. No change in occupancy should not by itself imply a failed device.
+A healthy sensor may report no change while a car stays parked. If the connection drops, the dashboard can also keep showing the last known state. I needed another signal to tell those situations apart.
 
-## Local control and a central event history
+Each member of our three-person team took one Raspberry Pi. My teammates handled parking detection and gate control. I set up the central board’s wireless network and MQTT broker and connected the subscriber, SQLite and a Flask dashboard.
 
-My teammates built the sensing and gate nodes. The first publishes occupancy. The second subscribes to lot status, controls the gate and reports entries and exits. The central subscriber records events by MQTT topic in SQLite and serves them through Flask.
+## Sharing occupancy data with the gate and the dashboard
+
+I changed central collection from polling to MQTT subscriptions. When the sensor board publishes whether the lot is full, the gate uses that message for control. The central board records occupancy and gate events. The gate can act without querying the dashboard database.
 
 ```mermaid
 flowchart TB
@@ -23,17 +25,12 @@ flowchart TB
   end
 ```
 
-MQTT topics let the gate and central service subscribe to the same occupancy state without routing gate decisions through dashboard queries. Placing the broker, storage and dashboard on one central node also concentrated their failure boundary. This was a demonstrated model, not a distributed design selected through availability or throughput measurements.
+## What the last signal tells us
 
-## What a missed heartbeat tells us
+The [central subscriber](https://github.com/GIRIBUIN/RPI-Parking-service-driver/blob/main/rpi3/mqtt_handler.py) receives a heartbeat independently of parking events. It marks a device offline if the device reports that state or if the last signal is older than the default five seconds. I also passed the status to a kernel module through `/dev` and exposed it through `/proc`.
 
-The [central subscriber](https://github.com/GIRIBUIN/RPI-Parking-service-driver/blob/main/rpi3/mqtt_handler.py) marks a device offline when its last heartbeat is more than five seconds old by default. It reports status to the kernel module through `/dev` for inspection through `/proc`.
-
-The flag indicates a missing signal. It cannot distinguish hardware failure from network delay or recover a device automatically.
-
-
-Five seconds is the implementation default, not a timeout derived from measurements across networks. A shorter threshold can flag delay as a failure; a longer one delays detection.
+We demonstrated the three boards with physical sensors, a motor and the dashboard in class. A timestamp alone can’t distinguish device failure from network delay. Putting the broker and diagnostics on the same board also means losing the monitoring path when that board fails.
 
 ## Criteria to carry forward
 
-I would distinguish an observation from its inferred cause in diagnostics. A missing heartbeat does not prove a broken sensor. Future checks should justify the timeout and include what users see when the central node itself stops.
+A shorter timeout risks false alarms. A longer one delays detection. To evaluate the five-second default, I’d test delayed signals and actual disconnects separately. I’d also check whether the last update time stays visible when the central board goes down.

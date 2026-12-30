@@ -28,15 +28,13 @@ translations: {"en":{"oneLine":"A web prototype that summarizes product reviews 
 role: {"ko":"3인 팀에서 인증·라우트·DB와 개인 라이브러리를 맡고 팀원의 리뷰 수집 및 분석 모듈을 웹 화면에 연결했습니다.","en":"On a team of three, I handled authentication, routes, database design and the library. I integrated my teammates’ collection and analysis modules with the web UI."}
 ---
 
-## 분석을 만드는 일과 저장하는 일 나누기
+## 두 사람이 같은 요약을 저장하고 한 명이 지운다면
 
-상품 링크와 키워드로 리뷰를 요약하는 3인 팀 프로젝트에서 인증·DB·개인 라이브러리와 웹 통합을 맡았습니다. 수집과 분석 모듈을 연결하는 것뿐 아니라, 여러 사람이 같은 결과를 저장할 때 무엇을 함께 쓰고 무엇을 개인 데이터로 남길지 정해야 했습니다.
+상품 리뷰에서 관심 있는 키워드의 장단점을 찾아보는 3인 팀 프로젝트입니다. 팀원이 만든 리뷰 수집기와 Gemini 분석 모듈을 Flask 화면에 연결하고, 로그인부터 개인 라이브러리까지 맡았습니다.
 
-## 라이브러리에서 지우는 것은 사용자와 분석의 연결
+같은 요약을 두 사람이 저장했다면 한 사람이 삭제해도 다른 사람은 계속 읽을 수 있어야 합니다. 그래서 분석 결과는 MySQL의 `ANALYSES`에 두고, `LIBRARY`에는 사용자와 분석의 관계를 기록했습니다.
 
-Flask는 로그인 세션에서 사용자를 확인합니다. 분석 내용은 `ANALYSES`에 두고 저장할 때 `LIBRARY`에 두 ID를 추가합니다. 같은 사용자가 같은 결과를 중복 저장할 수 없으며 삭제할 때는 해당 사용자의 연결만 지웁니다. [로그인 시연](https://youtu.be/Dqj01tUyWdQ)에서 세션을 시작하는 흐름을 볼 수 있습니다.
-
-본문을 사용자마다 복사하는 대신 분석과 저장 관계를 나눈 구조입니다. 삭제 범위가 분명해지는 대신, 조회와 삭제마다 사용자 ID와 분석 ID의 관계를 지켜야 합니다. 이 저장 구조가 있다고 해서 모든 분석 요청에서 기존 결과를 자동 재사용하는 캐시를 구현한 것은 아닙니다.
+[로그인](https://youtu.be/Dqj01tUyWdQ)한 사용자의 ID는 세션에서 가져옵니다. 이 ID와 분석 ID를 복합 기본 키로 묶어 중복 저장을 막고, 삭제할 때는 해당 조합만 지웁니다. 이 키가 막는 중복은 한 사용자의 라이브러리 안에서만 적용됩니다. 같은 상품을 다시 분석할 때 Gemini 호출을 줄이는 캐시 기능은 없습니다.
 
 ```mermaid
 flowchart TB
@@ -49,16 +47,16 @@ flowchart TB
   F <-->|사용자 · 분석 결과 · 라이브러리| D[("MySQL")]
 ```
 
-## 이전 SQL이 참조한 열이 스키마에 없었던 문제
+## 시연 환경을 바꾸자 수집부터 막혔습니다
 
-이전 보존본의 SQL은 스키마에 없는 `recommended_info` 열을 참조했습니다. 현재 공개된 [저장·조회 코드](https://github.com/GIRIBUIN/Review-Analyzer/blob/main/review_analyzer/db/db.py)와 [테이블 정의](https://github.com/GIRIBUIN/Review-Analyzer/blob/main/review_analyzer/db/schema.sql)는 모두 이 열을 요구하지 않습니다. 새 DB에서 저장부터 재조회까지 다시 실행하는 검증은 남아 있습니다.
+수업에서는 Windows에서 Chrome을 열어 실제 리뷰를 수집하고 요약했습니다. NHN Cloud의 Ubuntu 환경에 수집기를 합치자 Chrome 실행에 문제가 생기고 작업 프로세스가 종료됐습니다. Docker의 Chrome 설치 방식과 화면 없이 실행하는 옵션, 서버 사양을 점검했지만 원인을 확정하거나 배포를 안정화하지 못했습니다.
 
-## 수집을 재현하기 어려울 때 쓰는 데모
+[데모 모드](https://github.com/GIRIBUIN/Review-Analyzer#readme)는 수집 단계만 비식별 하늘보리 리뷰로 대체합니다. 입력 URL은 저장용 식별값으로 쓰고 키워드 추출과 요약, 저장은 그대로 실행합니다. 같은 리뷰로 후속 단계를 확인할 수 있지만 Gemini API와 MySQL은 여전히 필요합니다. 테스트 중 자주 발생한 API 토큰 부족도 고정 샘플만으로 해결되지 않습니다.
 
-[데모 모드](https://github.com/GIRIBUIN/Review-Analyzer#readme)에서는 입력 URL을 저장용 식별값으로 쓰고 리뷰는 비식별 하늘보리 샘플에서 읽습니다. 키워드 추출과 요약, 저장은 그대로 실행하므로 Gemini API와 MySQL이 필요합니다. 같은 입력으로 수집 이후의 경로를 점검할 수 있습니다.
+## 화면에서 보인 결과를 다시 읽을 수 있는가
 
-외부 사이트의 수집 성공과 내부 분석·저장 경로를 따로 확인할 수 있는 선택입니다. 반면 고정 샘플의 시연으로 실시간 수집의 안정성이나 모든 상품의 요약 품질을 설명할 수는 없습니다. GUI가 있던 로컬 시연과 GUI 없는 Linux 배포의 조건 차이도 남았습니다.
+이전 SQL에는 테이블에 없는 `recommended_info` 열이 있었습니다. 현재 [저장·조회 코드](https://github.com/GIRIBUIN/Review-Analyzer/blob/main/review_analyzer/db/db.py)와 [테이블 정의](https://github.com/GIRIBUIN/Review-Analyzer/blob/main/review_analyzer/db/schema.sql)에서는 이 열을 요구하지 않습니다. 새 DB에 결과를 저장하고 다시 조회하는 전 과정은 재검증이 남아 있습니다.
 
 ## 다음 작업에 남길 기준
 
-다음 통합 작업에서는 외부 입력을 고정했을 때 재현 가능한 경로와 실제 외부 시스템까지 필요한 경로를 먼저 나누려 합니다. API 모양과 화면이 연결됐는지에 더해, 새 스키마에서 저장·조회·사용자별 삭제가 이어지는지도 확인하는 기준입니다.
+다시 통합한다면 배포 환경에서 실제 상품 하나를 수집하는 실험부터 할 계획입니다. 라이브러리는 고정된 분석 하나를 두 계정에 저장하고 한쪽에서 삭제한 뒤 다른 계정으로 다시 읽어 보려 합니다. 이렇게 나누면 수집기가 멈춘 날에도 제가 맡은 저장 규칙을 확인할 수 있습니다.
